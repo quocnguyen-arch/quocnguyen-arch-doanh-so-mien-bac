@@ -546,13 +546,17 @@ function renderAttention(V){
 }
 
 /* ---- Hoàn xu ---- */
-let XLOC=false,XU=null,xuP=null,xf='',xq='',xn=60,MAN={},xdb=null,xuser=null,xcanW=false,xbusy={},xnames={},xuRefresh=null,xstat='Đang kết nối dữ liệu chung…';
+const GS='https://script.google.com/macros/s/AKfycbxmF0ct3XNetH2ycbMQv6Udz3TWdV3A49SqUnX_Ly6MObzgn-WkPP-hVZEiUJ5uXl7-/exec';let CUR_U='',XLOC=false,XU=null,xuP=null,xf='',xq='',xn=60,MAN={},xdb=null,xuser=null,xcanW=false,xbusy={},xnames={},xuRefresh=null,xstat='Đang kết nối dữ liệu chung…';
 const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 function loadXu(){if(XU)return Promise.resolve();if(!xuP)xuP=fetch('xu.json').then(r=>r.json()).then(j=>{XU=j}).catch(()=>{xuP=null});return xuP}
 let xconn=false;
 async function connectXu(){
  if(xconn)return;xconn=true;
- if(!(window.claude&&window.claude.use)){XLOC=true;xcanW=true;try{MAN=JSON.parse(ls.get('ds26-xu'))||{}}catch(e){MAN={}}xstat='Bấm “Đã thêm” khi đã thêm khách trên app. Lưu trên máy này – máy khác không thấy.';xuRefresh&&xuRefresh();return}
+ if(!(window.claude&&window.claude.use)){XLOC=true;xcanW=true;
+  if(GS){xnames={asm:'ASM',long:'Long',toan:'Toàn',sale2:'Sale 2'};xstat='Đang tải dữ liệu chung từ Google Sheet…';xuRefresh&&xuRefresh();
+   const pull=()=>fetch(GS).then(r=>r.json()).then(o=>{for(const k in o){o[k].d=String(o[k].d).slice(0,10)}MAN=o;xstat='Đã đồng bộ Google Sheet · bấm “Thêm vào hoàn xu” khi đã thêm khách trên app, cả team thấy.';xuRefresh&&xuRefresh()}).catch(()=>{xstat='Chưa tải được Google Sheet, thử tải lại trang.';xuRefresh&&xuRefresh()});
+   pull();setInterval(()=>{if(!document.hidden)pull()},60000);return}
+  try{MAN=JSON.parse(ls.get('ds26-xu'))||{}}catch(e){MAN={}}xstat='Bấm “Đã thêm” khi đã thêm khách trên app. Lưu trên máy này – máy khác không thấy.';xuRefresh&&xuRefresh();return}
  xdb=await claude.use('db');
  if(!xdb){xstat='Chưa kết nối được dữ liệu chung (cần đăng nhập Claude) – đang chỉ xem.';xuRefresh&&xuRefresh();return}
  xuser=await claude.use('user');
@@ -568,7 +572,10 @@ async function connectXu(){
 }
 async function xNames(){if(!xuser)return;const ids=[...new Set(Object.values(MAN).map(v=>v.by).filter(Boolean))].filter(i=>!(i in xnames));if(!ids.length)return;try{const ps=await xuser.profiles(ids);ids.forEach(i=>xnames[i]=(ps[i]&&ps[i].name)||'');xuRefresh&&xuRefresh()}catch(e){}}
 async function setXu(id,on){
- if(XLOC){if(on)MAN[id]={d:todayS,t:Date.now()};else delete MAN[id];ls.set('ds26-xu',JSON.stringify(MAN));xuRefresh&&xuRefresh();toast(on?'Đã chuyển sang đã thêm':'Đã hoàn tác');return}
+ if(XLOC){const prev=MAN[id],v={d:todayS,t:Date.now(),by:CUR_U};if(on)MAN[id]=v;else delete MAN[id];xuRefresh&&xuRefresh();
+  if(!GS){ls.set('ds26-xu',JSON.stringify(MAN));toast(on?'Đã chuyển sang đã thêm':'Đã hoàn tác');return}
+  try{const r=await fetch(GS,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({id,on,...v})});if(!r.ok)throw 0;toast(on?'Đã lưu vào Google Sheet':'Đã hoàn tác')}
+  catch(e){if(prev)MAN[id]=prev;else delete MAN[id];xuRefresh&&xuRefresh();toast('Chưa lưu được, thử lại sau')}return}
  if(!xdb||!xcanW||xbusy[id])return;xbusy[id]=1;
  const prev=MAN[id],ref=xdb.collection('xu').doc(id);
  try{
@@ -661,7 +668,7 @@ async function unlock(u,p){
  const L=document.createElement('div');L.id='login';
  L.innerHTML='<form id="lf"><h2>Đăng nhập</h2><p>Doanh số khách hàng 2026 – Miền Bắc</p><label>Tài khoản<input id="lu" autocomplete="username" autocapitalize="none" required></label><label>Mật khẩu<input id="lp" type="password" autocomplete="current-password" required></label><button id="lb">Đăng nhập</button><small id="le"></small></form>';
  document.body.appendChild(L);
- const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';try{const o=await unlock(u,p);if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove();boot(o);addOut()}catch(e){$('le').textContent='Sai tài khoản hoặc mật khẩu.';$('lb').disabled=false}};
+ const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';try{const o=await unlock(u,p);CUR_U=u;if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove();boot(o);addOut()}catch(e){$('le').textContent='Sai tài khoản hoặc mật khẩu.';$('lb').disabled=false}};
  $('lf').onsubmit=e=>{e.preventDefault();go($('lu').value.trim().toLowerCase(),$('lp').value,true)};
  const addOut=()=>{const r=$('reset').parentNode,x=document.createElement('button');x.textContent='Đăng xuất';x.onclick=()=>{try{sessionStorage.removeItem('ds26-auth')}catch(e){}location.reload()};r.appendChild(x)};
  try{const s=JSON.parse(sessionStorage.getItem('ds26-auth'));if(s)go(s[0],s[1],false)}catch(e){}
