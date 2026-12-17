@@ -546,13 +546,13 @@ function renderAttention(V){
 }
 
 /* ---- Hoàn xu ---- */
-let XU=null,xuP=null,xf='',xq='',xn=60,MAN={},xdb=null,xuser=null,xcanW=false,xbusy={},xnames={},xuRefresh=null,xstat='Đang kết nối dữ liệu chung…';
+let XLOC=false,XU=null,xuP=null,xf='',xq='',xn=60,MAN={},xdb=null,xuser=null,xcanW=false,xbusy={},xnames={},xuRefresh=null,xstat='Đang kết nối dữ liệu chung…';
 const todayS=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 function loadXu(){if(XU)return Promise.resolve();if(!xuP)xuP=fetch('xu.json').then(r=>r.json()).then(j=>{XU=j}).catch(()=>{xuP=null});return xuP}
 let xconn=false;
 async function connectXu(){
  if(xconn)return;xconn=true;
- if(!(window.claude&&window.claude.use)){xstat='Bản trên web công khai: chỉ xem danh sách hoàn xu gốc, không cập nhật được.';xuRefresh&&xuRefresh();return}
+ if(!(window.claude&&window.claude.use)){XLOC=true;xcanW=true;try{MAN=JSON.parse(ls.get('ds26-xu'))||{}}catch(e){MAN={}}xstat='Bấm “Đã thêm” khi đã thêm khách trên app. Lưu trên máy này – máy khác không thấy.';xuRefresh&&xuRefresh();return}
  xdb=await claude.use('db');
  if(!xdb){xstat='Chưa kết nối được dữ liệu chung (cần đăng nhập Claude) – đang chỉ xem.';xuRefresh&&xuRefresh();return}
  xuser=await claude.use('user');
@@ -568,6 +568,7 @@ async function connectXu(){
 }
 async function xNames(){if(!xuser)return;const ids=[...new Set(Object.values(MAN).map(v=>v.by).filter(Boolean))].filter(i=>!(i in xnames));if(!ids.length)return;try{const ps=await xuser.profiles(ids);ids.forEach(i=>xnames[i]=(ps[i]&&ps[i].name)||'');xuRefresh&&xuRefresh()}catch(e){}}
 async function setXu(id,on){
+ if(XLOC){if(on)MAN[id]={d:todayS,t:Date.now()};else delete MAN[id];ls.set('ds26-xu',JSON.stringify(MAN));xuRefresh&&xuRefresh();toast(on?'Đã chuyển sang đã thêm':'Đã hoàn tác');return}
  if(!xdb||!xcanW||xbusy[id])return;xbusy[id]=1;
  const prev=MAN[id],ref=xdb.collection('xu').doc(id);
  try{
@@ -606,7 +607,7 @@ function renderXu(V){
   rs=[...rs].sort((a,b)=>(a.on-b.on)||(b.t11-a.t11)||(b.tt-a.tt)||a.n.localeCompare(b.n,'vi'));
   $('xh').textContent=xf==='yes'?'Khách đã thêm hoàn xu':xf==='no'?'Khách chưa thêm hoàn xu':xf==='out'?'Có trong danh sách, chưa có đơn 2026':'Tất cả khách';
   $('xs').textContent=`${rs.length} khách · chưa thêm xếp trước, theo doanh số T${LM}`;
-  const dis=xdb&&xcanW?'':'disabled';const hideBtn=!(window.claude&&window.claude.use);
+  const dis=(xdb&&xcanW)||XLOC?'':'disabled';const hideBtn=false;
   $('xl').innerHTML=rs.slice(0,xn).map(r=>`<div class="fi">${r.on?ico('shield','g'):ico('alert','r')}<div><h4>${esc(r.n)}</h4><p>${esc(r.id)}${r.k?' · '+esc(area(r.k))+' · '+esc(OW[own(r.k)].n):''}</p><div class="meta">${r.k?`DS 2026: ${sh(r.tt)} · T${LM}: ${sh(r.t11)} · mua cuối ${dm(r.k.last)}`:'Chưa có đơn trong dữ liệu doanh số 2026'}</div></div>
    <span class="tag ${r.on?'g':'r'}">${r.on?(r.d?'Đã thêm '+dm(r.d):'Đã thêm'):'Chưa thêm'}</span>${r.out?'':r.on?(r.man?`<div class="xa"><span class="gp">Cập nhật trên trang ${r.d?dm(r.d):''}${r.by&&xnames[r.by]?' · '+esc(xnames[r.by]):''}</span><button class="xb ghost" data-undo="${esc(r.id)}" ${dis}>Hoàn tác</button></div>`:''):(hideBtn?'':`<div class="xa"><button class="xb" data-add="${esc(r.id)}" ${dis}>＋ Thêm vào hoàn xu</button></div>`)}</div>`).join('')+(rs.length>xn?`<button class="more" id="xmore">Xem thêm ${Math.min(60,rs.length-xn)} khách</button>`:'')+(rs.length?'':'<p class="gp">Không có khách phù hợp.</p>');
   const m=$('xmore');if(m)m.onclick=()=>{xn+=60;list()};
