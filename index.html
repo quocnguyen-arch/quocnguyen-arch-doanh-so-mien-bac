@@ -22,6 +22,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .w{max-width:1280px;margin:0 auto;padding:0 20px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #login{position:fixed;inset:0;z-index:999;background:var(--bg,#f3f4f6);display:grid;place-items:center;padding:20px}#lf{background:#fff;border-radius:16px;padding:28px;width:min(360px,100%);box-shadow:0 8px 30px rgba(0,0,0,.08);display:grid;gap:12px}#lf h2{margin:0;color:var(--tl2,#0f766e)}#lf p{margin:0;color:var(--mut,#6b7280)}#lf label{display:grid;gap:4px;font-weight:600;font-size:14px}#lf input{padding:11px;border:1px solid #d1d5db;border-radius:10px;font-size:16px}#lf button{padding:12px;border:0;border-radius:10px;background:var(--tl,#0d9488);color:#fff;font-weight:700;font-size:16px}#le{color:#b91c1c;min-height:1em}
+.bdmap{display:grid;gap:12px}.bdmap img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #e5e7eb}
 </style>
 </head>
 <body>
@@ -640,7 +641,7 @@ function renderAll(){
  const V=$('views');
  if(v!==lastV||v!=='khach-hang'){V.innerHTML='';}
  lastV=v;
- if(v==='tong-quan')renderOverview(V);else if(v==='target')renderTarget(V);else if(v==='chu-y')renderAttention(V);else if(v==='hoan-xu')renderXu(V);else renderKH(V);
+ if(v==='tong-quan'){renderOverview(V);V.insertAdjacentHTML('beforeend',`<div class="card"><div class="ct"><h3>Bản đồ khách hàng Miền Bắc</h3><small>Theo khu vực sale · bấm ảnh để phóng to</small></div><div class="bdmap"><a href="img/bando-1.jpg" target="_blank"><img src="img/bando-1.jpg" alt="Bản đồ khách hàng Miền Bắc theo khu vực sale" loading="lazy"></a><a href="img/bando-2.jpg" target="_blank"><img src="img/bando-2.jpg" alt="Bản đồ khách hàng Hà Nội theo quận/huyện" loading="lazy"></a></div></div>`)}else if(v==='target')renderTarget(V);else if(v==='chu-y')renderAttention(V);else if(v==='hoan-xu')renderXu(V);else renderKH(V);
 }
 addEventListener('hashchange',()=>{const s=secFocus;renderAll();if(cur){const kl=$('kl');if(kl)kl.scrollIntoView({block:'start'})}else if(!s)window.scrollTo(0,0)});
 const SO=[['all','Cả vùng Miền Bắc','M'],['L','Lê Bá Thành Long','L'],['S','Sale 2','S'],['T','Nguyễn Việt Toàn','T'],['K','Chuỗi Thảo Kính','K']];
