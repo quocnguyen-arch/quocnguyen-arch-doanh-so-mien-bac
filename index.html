@@ -322,9 +322,9 @@ function renderCustomer(){
   <div><h2>${esc(k.n)}</h2>
    <div class="chips"><span class="chip">${esc(k.id)}</span><span class="chip">Khu vực: ${esc(area(k))}</span><span class="chip" style="border-color:${OW[own(k)].c}">Sale phụ trách: ${esc(OW[own(k)].f)}</span><span class="st ${sc==='on'?'on':sc==='mid'?'mid':'off'}" style="align-self:center">${sl} · mua cuối ${dm(k.last)}</span></div>
    <div class="kpis k4">
-    <div class="kpi"><span>Doanh số 2026</span><b>${sh(k.tt)}</b><em style="color:var(--mut)">${full(k.tt)} đ</em></div>
+    <div class="kpi"><span>Doanh số 2026</span><b>${sh(k.tt)}</b><em style="color:var(--mut)">${full(k.tt)} đ · SL ${nq(qT(k))}</em></div>
     <div class="kpi"><span>Trung bình tháng</span><b>${avg===null?'–':sh(avg)}</b><em style="color:var(--mut)">${avg===null?'mới mua T12':`T${first+1}–T${LM}`}</em></div>
-    <div class="kpi"><span>Tháng ${LM}</span><b>${sh(pv)}</b>${pct(chg(pv,pp))}</div>
+    <div class="kpi"><span>Tháng ${LM}</span><b>${sh(pv)}</b>${pct(chg(pv,pp))}<em style="color:var(--mut)">SL ${nq(k.q[LM-1])}</em></div>
     <div class="kpi"><span>Số đơn / năm</span><b>${ord}</b><em style="color:var(--mut)">${k.L.length} dòng SP</em></div>
    </div>
   </div>
@@ -359,7 +359,7 @@ function renderCustomer(){
     <div class="mix">${mixA.map(([g,v])=>`<i style="width:${v/mixT*100}%;background:${gc(g)}" title="${esc(g)}"></i>`).join('')}</div>
     <div class="leg">${mixA.map(([g,v])=>`<span><i style="background:${gc(g)}"></i>${esc(g)} ${Math.round(v/mixT*100)}%</span>`).join('')}</div></div>
    <div class="card" style="margin-top:16px"><div class="ttl"><h3>Dòng sản phẩm</h3><small>${k.L.filter(l=>Math.round((asof-pd(l[4]))/864e5)<=60).length}/${k.L.length} dòng còn mua trong 60 ngày · bấm dòng để xem mã</small></div>
-   <div class="scroll"><table><thead><tr><th>Dòng sản phẩm</th><th>Doanh số (đ)</th><th class="hide-m">SL</th><th class="hide-m">T1 → T12</th><th class="hide-m">Trạng thái</th></tr></thead><tbody id="lines">${k.L.map(l=>{const ln=D.lines[l[0]],mx=Math.max(...l[3],1);return `<tr class="go" data-l="${l[0]}"><td><span class="nm">${open[l[0]]?'▾':'▸'} ${esc(ln[0])}</span><div class="gp">${esc(ln[1])} <span class="only-m">${lstat(l[4])}</span></div><span class="share"><u style="width:${k.tt?Math.max(0,l[1]/k.tt*100):0}%;background:${gc(ln[1])}"></u></span></td><td>${full(l[1])}<div class="gp">${k.tt?Math.round(l[1]/k.tt*100):0}%</div></td><td class="hide-m">${nf.format(l[2])}</td><td class="hide-m"><span class="ms">${l[3].map(v=>`<i style="height:${Math.max(v>0?2:0,v/mx*100)}%;background:${gc(ln[1])}"></i>`).join('')}</span></td><td class="hide-m">${lstat(l[4])}</td></tr>${open[l[0]]?subRows(l[0]):''}`}).join('')}</tbody></table></div></div>`;
+   <div class="scroll"><table><thead><tr><th>Dòng sản phẩm</th><th>Doanh số (đ)</th><th>SL</th><th class="hide-m">T1 → T12</th><th class="hide-m">Trạng thái</th></tr></thead><tbody id="lines">${k.L.map(l=>{const ln=D.lines[l[0]],mx=Math.max(...l[3],1);return `<tr class="go" data-l="${l[0]}"><td><span class="nm">${open[l[0]]?'▾':'▸'} ${esc(ln[0])}</span><div class="gp">${esc(ln[1])} <span class="only-m">${lstat(l[4])}</span></div><span class="share"><u style="width:${k.tt?Math.max(0,l[1]/k.tt*100):0}%;background:${gc(ln[1])}"></u></span></td><td>${full(l[1])}<div class="gp">${k.tt?Math.round(l[1]/k.tt*100):0}%</div></td><td class="hide-m">${nf.format(l[2])}</td><td class="hide-m"><span class="ms">${l[3].map(v=>`<i style="height:${Math.max(v>0?2:0,v/mx*100)}%;background:${gc(ln[1])}"></i>`).join('')}</span></td><td class="hide-m">${lstat(l[4])}</td></tr>${open[l[0]]?subRows(l[0]):''}`}).join('')}</tbody></table></div></div>`;
    $('lines').onclick=e=>{const r=e.target.closest('tr[data-l]');if(!r)return;const l=+r.dataset.l;open[l]=!open[l];loadSku().then(renderPane)};
   }else{
    P.innerHTML=`<div class="card"><div class="ttl"><h3>Doanh số theo mã sản phẩm</h3><small id="skuInfo">Đang tải…</small></div>
@@ -396,6 +396,7 @@ async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}cat
 
 
 const avg3=k=>(k.m[LM-2]+k.m[LM-3]+k.m[LM-4])/3;
+const nq=v=>Math.round(v||0).toLocaleString('vi-VN'),sumQ=(ks,i)=>ks.reduce((a,k)=>a+(k.q[i]||0),0),qY=k=>k.q.slice(0,LM).reduce((a,b)=>a+b,0),qT=k=>k.q.reduce((a,b)=>a+b,0);
 const sumM=(ks,i)=>ks.reduce((a,k)=>a+k.m[i],0);
 const ytd=k=>k.m.slice(0,LM).reduce((a,b)=>a+b,0);
 const pcT=(a,b)=>b?Math.round(a/b*100)+'%':'–';
@@ -426,15 +427,15 @@ function bind(el){
 let pmode='g';
 function prodCard(){
  const ks=KH.filter(inSale),agg={},N=LM+1;
- ks.forEach(k=>(k.L||[]).forEach(l=>{const ln=D.lines[l[0]];if(!ln)return;const key=pmode==='g'?ln[1]:ln[0];const a=agg[key]||(agg[key]={n:key,m:Array(12).fill(0),t:0});l[3].forEach((v,i)=>{a.m[i]+=v});a.t+=l[1]}));
+ ks.forEach(k=>(k.L||[]).forEach(l=>{const ln=D.lines[l[0]];if(!ln)return;const key=pmode==='g'?ln[1]:ln[0];const a=agg[key]||(agg[key]={n:key,m:Array(12).fill(0),t:0,q:0});a.q+=l[2]||0;l[3].forEach((v,i)=>{a.m[i]+=v});a.t+=l[1]}));
  let rows=Object.values(agg).filter(r=>r.t>0).sort((a,b)=>b.t-a.t);const all=rows.reduce((s,r)=>s+r.t,0);
  const more=pmode==='l'&&rows.length>30;if(more)rows=rows.slice(0,30);
  const mt=[...Array(N)].map((_,i)=>rows.reduce((s,r)=>s+r.m[i],0));
  const th=[...Array(N)].map((_,i)=>`<th>T${i+1}</th>`).join('');
  return `<div class="card" id="pcard"><div class="ct"><h3>Doanh số theo mặt hàng &amp; tháng</h3><small>${esc(scope())} · T12 tính đến ${dmy(D.asof)}</small></div>
  <div class="pseg"><button data-pm="g" aria-pressed="${pmode==='g'}">Nhóm hàng</button><button data-pm="l" aria-pressed="${pmode==='l'}">Mặt hàng</button></div>
- <div class="scroll ptab"><table><thead><tr><th>${pmode==='g'?'Nhóm hàng':'Mặt hàng'}</th><th>Tổng</th><th>Tỷ trọng</th>${th}</tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="num"><b>${sh(r.t)}</b></td><td class="num">${all?(r.t/all*100).toFixed(1).replace('.',','):0}%</td>${r.m.slice(0,N).map(v=>`<td class="num">${v?sh(v):'–'}</td>`).join('')}</tr>`).join('')}</tbody>
- <tfoot><tr><th>Tổng${more?' (top 30)':''}</th><th>${sh(rows.reduce((s,r)=>s+r.t,0))}</th><th></th>${mt.map(v=>`<th>${sh(v)}</th>`).join('')}</tr></tfoot></table></div>
+ <div class="scroll ptab"><table><thead><tr><th>${pmode==='g'?'Nhóm hàng':'Mặt hàng'}</th><th>Tổng</th><th>SL</th><th>Tỷ trọng</th>${th}</tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="num"><b>${sh(r.t)}</b></td><td class="num">${nq(r.q)}</td><td class="num">${all?(r.t/all*100).toFixed(1).replace('.',','):0}%</td>${r.m.slice(0,N).map(v=>`<td class="num">${v?sh(v):'–'}</td>`).join('')}</tr>`).join('')}</tbody>
+ <tfoot><tr><th>Tổng${more?' (top 30)':''}</th><th>${sh(rows.reduce((s,r)=>s+r.t,0))}</th><th>${nq(rows.reduce((s,r)=>s+r.q,0))}</th><th></th>${mt.map(v=>`<th>${sh(v)}</th>`).join('')}</tr><tr><th>Sản lượng</th><th></th><th>${nq(ks.reduce((a,k)=>a+qT(k),0))}</th><th></th>${[...Array(N)].map((_,i)=>`<th>${nq(sumQ(ks,i))}</th>`).join('')}</tr></tfoot></table></div>
  ${more?'<small style="color:var(--mut)">Hiện 30 mặt hàng doanh số cao nhất.</small>':''}</div>`;
 }
 function renderOverview(V){
@@ -451,9 +452,9 @@ function renderOverview(V){
  V.innerHTML=head('Doanh số khách hàng 2026','Tổng quan',`${esc(scope())} · doanh số và tiến độ target, dữ liệu đến ${dmy(D.asof)}. Tháng 1–2 tính theo đơn hàng CRM.`,'<button class="btn" id="cpRep"><svg class="i"><use href="#i-copy"/></svg>Sao chép báo cáo</button>')+`
  <div class="sp"></div>
  <div class="grid g4">
-  <div class="stat"><div class="hd">Doanh số T1–T${LM}${ico('coin','t')}</div><b>${sh(yA)}</b><span class="c">Target ${sh(yT)}</span></div>
-  <div class="stat"><div class="hd">Tháng ${LM}${ico('cal','g')}</div><b>${sh(c11)}</b><span class="c"><span class="${c11>=tg[LM-1]?'up':'dn'}" style="font-weight:700">đạt ${pcT(c11,tg[LM-1])}</span> · ${c11>=c10?'tăng':'giảm'} ${Math.abs(Math.round(chg(c11,c10)||0))}% so T${LM-1}</span></div>
-  <div class="stat"><div class="hd">Tháng 12 đến ${dm(D.asof)}${ico('clock','a')}</div><b>${sh(dec)}</b><span class="c">${pcT(dec,decT)} so nhịp target tháng 12</span></div>
+  <div class="stat"><div class="hd">Doanh số T1–T${LM}${ico('coin','t')}</div><b>${sh(yA)}</b><span class="c">Target ${sh(yT)} · SL ${nq(ks.reduce((a,k)=>a+qY(k),0))}</span></div>
+  <div class="stat"><div class="hd">Tháng ${LM}${ico('cal','g')}</div><b>${sh(c11)}</b><span class="c"><span class="${c11>=tg[LM-1]?'up':'dn'}" style="font-weight:700">đạt ${pcT(c11,tg[LM-1])}</span> · ${c11>=c10?'tăng':'giảm'} ${Math.abs(Math.round(chg(c11,c10)||0))}% so T${LM-1} · SL ${nq(sumQ(ks,LM-1))}</span></div>
+  <div class="stat"><div class="hd">Tháng 12 đến ${dm(D.asof)}${ico('clock','a')}</div><b>${sh(dec)}</b><span class="c">${pcT(dec,decT)} so nhịp target tháng 12 · SL ${nq(sumQ(ks,11))}</span></div>
   <div class="stat"><div class="hd">Khách đang mua${ico('store','b')}</div><b>${st.on}<small>/ ${ks.length}</small></b><span class="c">Có đơn trong 30 ngày gần nhất</span></div>
  </div>
  <div class="sp"></div>
@@ -462,7 +463,7 @@ function renderOverview(V){
    <div class="mid"><div><div class="pct">${Math.round(p)}<small>%</small></div><div class="cap">doanh số lũy kế so target T1–T${LM}</div></div><svg class="i"><use href="#i-hand"/></svg></div>
    <div class="bar"><u style="width:${Math.min(100,p)}%"></u></div>
    <div class="pf"><span><b>${sh(yA)}</b> / ${sh(yT)}</span><span><b>${buy}</b> / ${ks.length} khách có đơn T${LM}</span></div></div>
-  <div class="card"><div class="ct"><h3>Theo sale</h3><small>Tháng ${LM} so target</small></div><div class="slist">${sl.map(r=>{const q=r.t?r.a/r.t*100:0;return `<div class="srow"><span class="n"><span class="dot" style="background:${OW[r.o].c}"></span>${esc(OW[r.o].f)}</span><span class="v">${pcT(r.a,r.t)}</span><span class="bar"><u style="width:${Math.min(100,q)}%;background:${col(q)}"></u></span><small>${sh(r.a)} / ${sh(r.t)} · lũy kế ${pcT(r.ya,r.yt)} · ${r.n} khách</small></div>`}).join('')}</div></div>
+  <div class="card"><div class="ct"><h3>Theo sale</h3><small>Tháng ${LM} so target</small></div><div class="slist">${sl.map(r=>{const q=r.t?r.a/r.t*100:0;return `<div class="srow"><span class="n"><span class="dot" style="background:${OW[r.o].c}"></span>${esc(OW[r.o].f)}</span><span class="v">${pcT(r.a,r.t)}</span><span class="bar"><u style="width:${Math.min(100,q)}%;background:${col(q)}"></u></span><small>${sh(r.a)} / ${sh(r.t)} · lũy kế ${pcT(r.ya,r.yt)} · SL T${LM} ${nq(sumQ(KH.filter(k=>own(k)===r.o),LM-1))} · ${r.n} khách</small></div>`}).join('')}</div></div>
  </div>
  <div class="sp"></div>
  <div class="grid g4 atts">
@@ -525,7 +526,7 @@ function renderTabs(){
 function renderList(){
  const ks=filtered(),sum=ks.reduce((a,k)=>a+k.tt,0);
  $('cnt').textContent=`${ks.length} khách hàng · ${sh(sum)} doanh số 2026`;
- $('items').innerHTML=ks.slice(0,shown).map(k=>{const[c,l]=stat(k);return `<button class="it" data-id="${esc(k.id)}" aria-current="${!!cur&&cur.id===k.id}"><b>${esc(k.n)}</b><span class="v num">${sh(k.tt)}</span><small><span class="dot d-${c}" title="${l}"></span>${esc(k.id)} · ${esc(area(k))}${sale==='all'?' · '+OW[own(k)].n:''}</small>${spark(k.m)}</button>`}).join('')+(ks.length>shown?`<button class="more" id="more">Xem thêm ${Math.min(60,ks.length-shown)} khách</button>`:'')+(ks.length?'':'<p style="padding:18px;color:var(--mut)">Không tìm thấy khách hàng.</p>');
+ $('items').innerHTML=ks.slice(0,shown).map(k=>{const[c,l]=stat(k);return `<button class="it" data-id="${esc(k.id)}" aria-current="${!!cur&&cur.id===k.id}"><b>${esc(k.n)}</b><span class="v num">${sh(k.tt)}</span><small><span class="dot d-${c}" title="${l}"></span>${esc(k.id)} · ${esc(area(k))}${sale==='all'?' · '+OW[own(k)].n:''} · SL ${nq(qT(k))}</small>${spark(k.m)}</button>`}).join('')+(ks.length>shown?`<button class="more" id="more">Xem thêm ${Math.min(60,ks.length-shown)} khách</button>`:'')+(ks.length?'':'<p style="padding:18px;color:var(--mut)">Không tìm thấy khách hàng.</p>');
 }
 function fillArea(){
  const g=['L','S','T'].filter(o=>sale==='all'||o===sale).map(o=>`<optgroup label="${OW[o].f}">${D.areas.map((a,i)=>[a,i]).filter(([a])=>a[1]===o).map(([a,i])=>`<option value="${i}">${esc(a[0])}</option>`).join('')}</optgroup>`).join('');
@@ -540,11 +541,11 @@ function renderTarget(V){
  const sR=OK.map(o=>{const kk=KH.filter(k=>own(k)===o);const t=D.mt[o];return{o,t:t[LM-1],a:sumM(kk,LM-1),yt:t.slice(0,LM).reduce((a,b)=>a+b,0),ya:kk.reduce((s,k)=>s+ytd(k),0),n:kk.length}});
  const tot=k=>sR.reduce((a,r)=>a+r[k],0),AT=D.mt.ALL[LM-1],AY=D.mt.ALL.slice(0,LM).reduce((a,b)=>a+b,0);
  V.innerHTML=head('Doanh số khách hàng 2026','Target khu vực',`${esc(scope())} · theo file TARGET KHU VỰC. Khách thuộc khu vực nào thì tính cho sale khu vực đó.`)+`
- <div class="card"><div class="ct"><h3>Target theo sale</h3><small>Tháng ${LM} và lũy kế T1–T${LM}</small></div><div class="scroll"><table><thead><tr><th>Sale</th><th class="hide-m">Số KH</th><th class="hide-m">Target T${LM}</th><th class="hide-m">Thực hiện</th><th>Đạt T${LM}</th><th class="hide-m">Target T1–T${LM}</th><th class="hide-m">Thực hiện T1–T${LM}</th><th>Đạt lũy kế</th></tr></thead><tbody>${sR.map(r=>`<tr><td><span class="dot" style="background:${OW[r.o].c}"></span> <b>${esc(OW[r.o].f)}</b></td><td class="hide-m">${r.n}</td><td class="hide-m">${sh(r.t)}</td><td class="hide-m">${sh(r.a)}</td><td>${pcT(r.a,r.t)} ${tbar(r.a,r.t)}</td><td class="hide-m">${sh(r.yt)}</td><td class="hide-m">${sh(r.ya)}</td><td>${pcT(r.ya,r.yt)} ${tbar(r.ya,r.yt)}</td></tr>`).join('')}</tbody>${sR.length>1?`<tfoot><tr><th>Cả vùng</th><th class="hide-m">${tot('n')}</th><th class="hide-m">${sh(AT)}</th><th class="hide-m">${sh(tot('a'))}</th><th>${pcT(tot('a'),AT)}</th><th class="hide-m">${sh(AY)}</th><th class="hide-m">${sh(tot('ya'))}</th><th>${pcT(tot('ya'),AY)}</th></tr></tfoot>`:''}</table></div></div>
+ <div class="card"><div class="ct"><h3>Target theo sale</h3><small>Tháng ${LM} và lũy kế T1–T${LM}</small></div><div class="scroll"><table><thead><tr><th>Sale</th><th class="hide-m">Số KH</th><th class="hide-m">Target T${LM}</th><th class="hide-m">Thực hiện</th><th>SL T${LM}</th><th>Đạt T${LM}</th><th class="hide-m">Target T1–T${LM}</th><th class="hide-m">Thực hiện T1–T${LM}</th><th class="hide-m">SL T1–T${LM}</th><th>Đạt lũy kế</th></tr></thead><tbody>${sR.map(r=>`<tr><td><span class="dot" style="background:${OW[r.o].c}"></span> <b>${esc(OW[r.o].f)}</b></td><td class="hide-m">${r.n}</td><td class="hide-m">${sh(r.t)}</td><td class="hide-m">${sh(r.a)}</td><td>${nq(sumQ(KH.filter(k=>own(k)===r.o),LM-1))}</td><td>${pcT(r.a,r.t)} ${tbar(r.a,r.t)}</td><td class="hide-m">${sh(r.yt)}</td><td class="hide-m">${sh(r.ya)}</td><td class="hide-m">${nq(KH.filter(k=>own(k)===r.o).reduce((a,k)=>a+qY(k),0))}</td><td>${pcT(r.ya,r.yt)} ${tbar(r.ya,r.yt)}</td></tr>`).join('')}</tbody>${sR.length>1?`<tfoot><tr><th>Cả vùng</th><th class="hide-m">${tot('n')}</th><th class="hide-m">${sh(AT)}</th><th class="hide-m">${sh(tot('a'))}</th><th>${pcT(tot('a'),AT)}</th><th class="hide-m">${sh(AY)}</th><th class="hide-m">${sh(tot('ya'))}</th><th>${pcT(tot('ya'),AY)}</th></tr></tfoot>`:''}</table></div></div>
  <div class="sp"></div>
- <div class="card"><div class="ct"><h3>Đạt target từng tháng</h3><small>T12 tính đến ${dmy(D.asof)}</small></div><div class="scroll"><table><thead><tr><th>Sale</th>${[...Array(12)].map((_,i)=>`<th>T${i+1}</th>`).join('')}</tr></thead><tbody>${OK.map(o=>{const kk=KH.filter(k=>own(k)===o);return `<tr><td><b>${esc(OW[o].n)}</b><div class="gp">target / % đạt</div></td>${D.mt[o].map((t,i)=>{const q=t?sumM(kk,i)/t*100:0;return `<td>${sh(t)}<div style="font-weight:800;color:${i>=LM?'var(--mut)':col(q)}">${Math.round(q)}%</div></td>`}).join('')}</tr>`}).join('')}</tbody></table></div></div>
+ <div class="card"><div class="ct"><h3>Đạt target từng tháng</h3><small>T12 tính đến ${dmy(D.asof)}</small></div><div class="scroll"><table><thead><tr><th>Sale</th>${[...Array(12)].map((_,i)=>`<th>T${i+1}</th>`).join('')}</tr></thead><tbody>${OK.map(o=>{const kk=KH.filter(k=>own(k)===o);return `<tr><td><b>${esc(OW[o].n)}</b><div class="gp">target / % đạt / SL</div></td>${D.mt[o].map((t,i)=>{const q=t?sumM(kk,i)/t*100:0;return `<td>${sh(t)}<div style="font-weight:800;color:${i>=LM?'var(--mut)':col(q)}">${Math.round(q)}%</div><div class="gp">${nq(sumQ(kk,i))}</div></td>`}).join('')}</tr>`}).join('')}</tbody></table></div></div>
  <div class="sp"></div>
- <div class="card"><div class="ct"><h3>Theo khu vực</h3><small>Target/tháng = DS 2025 × 1,35 ÷ 12 · bấm khu vực để xem khách</small></div><div class="scroll"><table><thead><tr><th>Khu vực</th><th class="hide-m">Sale</th><th class="hide-m">Target/tháng</th><th class="hide-m">TB T1–T${LM}</th><th>Tháng ${LM}</th><th>Đạt T${LM}</th><th class="hide-m">KH có đơn T${LM}</th></tr></thead><tbody>${areaRows().map(r=>`<tr class="go" data-ar="${r.i}"><td><b>${esc(r.a[0])}</b>${r.a[3]?'':'<div class="gp">ngoại thành, chưa có target</div>'}</td><td class="hide-m">${esc(OW[r.a[1]].n)}</td><td class="hide-m">${r.a[3]?sh(r.a[3]):'–'}</td><td class="hide-m">${sh(r.avg)}</td><td>${sh(r.t11)}</td><td>${pcT(r.t11,r.a[3])} ${tbar(r.t11,r.a[3])}</td><td class="hide-m">${r.b}/${r.n}</td></tr>`).join('')}</tbody></table></div></div>`;
+ <div class="card"><div class="ct"><h3>Theo khu vực</h3><small>Target/tháng = DS 2025 × 1,35 ÷ 12 · bấm khu vực để xem khách</small></div><div class="scroll"><table><thead><tr><th>Khu vực</th><th class="hide-m">Sale</th><th class="hide-m">Target/tháng</th><th class="hide-m">TB T1–T${LM}</th><th>Tháng ${LM}</th><th>SL T${LM}</th><th>Đạt T${LM}</th><th class="hide-m">KH có đơn T${LM}</th></tr></thead><tbody>${areaRows().map(r=>`<tr class="go" data-ar="${r.i}"><td><b>${esc(r.a[0])}</b>${r.a[3]?'':'<div class="gp">ngoại thành, chưa có target</div>'}</td><td class="hide-m">${esc(OW[r.a[1]].n)}</td><td class="hide-m">${r.a[3]?sh(r.a[3]):'–'}</td><td class="hide-m">${sh(r.avg)}</td><td>${sh(r.t11)}</td><td>${nq(sumQ(KH.filter(k=>k.ar===r.i),LM-1))}</td><td>${pcT(r.t11,r.a[3])} ${tbar(r.t11,r.a[3])}</td><td class="hide-m">${r.b}/${r.n}</td></tr>`).join('')}</tbody></table></div></div>`;
  bind(V);
 }
 
@@ -554,8 +555,8 @@ function renderAttention(V){
  const L=lists();
  const box=(id,ic,c,title,note,head,rows)=>`<div class="card" id="sec-${id}" style="margin-top:16px"><div class="ct"><h3 style="display:flex;gap:10px;align-items:center">${ico(ic,c)}${title}</h3><small>${note}</small></div><div class="scroll"><table><thead><tr>${head.map(h=>h[0]==='!'?`<th class="hide-m">${h.slice(1)}</th>`:`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="${head.length}" class="gp">Không có</td></tr>`}</tbody></table></div></div>`;
  V.innerHTML=head('Doanh số khách hàng 2026','Cần chú ý',`${esc(scope())} · những khách và khu vực cần xử lý trước.`)+
- box('drop','down','r',`Khách giảm mạnh tháng ${LM} (${L.drop.length})`,`T${LM} dưới 50% TB T${LM-3}–T${LM-1}, TB từ 3 tr`,['Khách hàng','!TB 3 tháng',`T${LM}`,'Giảm','!Mua cuối'],L.drop.map(k=>kRow(k,`<td class="hide-m">${sh(avg3(k))}</td><td>${sh(k.m[LM-1])}</td><td class="dn">-${Math.round((1-k.m[LM-1]/avg3(k))*100)}%</td><td class="hide-m">${dm(k.last)}</td>`)).join(''))+
- box('lost','clock','a',`Lâu chưa đặt hàng (${L.lost.length})`,'Trên 45 ngày chưa có đơn, DS năm từ 5 tr',['Khách hàng','DS 2026','!Mua cuối','Số ngày'],L.lost.map(k=>kRow(k,`<td>${sh(k.tt)}</td><td class="hide-m">${dm(k.last)}</td><td class="dn">${days(k)}</td>`)).join(''))+
+ box('drop','down','r',`Khách giảm mạnh tháng ${LM} (${L.drop.length})`,`T${LM} dưới 50% TB T${LM-3}–T${LM-1}, TB từ 3 tr`,['Khách hàng','!TB 3 tháng',`T${LM}`,`SL T${LM}`,'Giảm','!Mua cuối'],L.drop.map(k=>kRow(k,`<td class="hide-m">${sh(avg3(k))}</td><td>${sh(k.m[LM-1])}</td><td>${nq(k.q[LM-1])}</td><td class="dn">-${Math.round((1-k.m[LM-1]/avg3(k))*100)}%</td><td class="hide-m">${dm(k.last)}</td>`)).join(''))+
+ box('lost','clock','a',`Lâu chưa đặt hàng (${L.lost.length})`,'Trên 45 ngày chưa có đơn, DS năm từ 5 tr',['Khách hàng','DS 2026','SL 2026','!Mua cuối','Số ngày'],L.lost.map(k=>kRow(k,`<td>${sh(k.tt)}</td><td>${nq(qT(k))}</td><td class="hide-m">${dm(k.last)}</td><td class="dn">${days(k)}</td>`)).join(''))+
  box('low','target','b',`Khu vực dưới 70% target (${L.low.length})`,`Doanh số T${LM} so target/tháng`,['Khu vực','!Sale','Target/tháng',`T${LM}`,'Đạt'],L.low.map(r=>`<tr class="go" data-ar="${r.i}"><td><b>${esc(r.a[0])}</b></td><td class="hide-m">${esc(OW[r.a[1]].n)}</td><td>${sh(r.a[3])}</td><td>${sh(r.t11)}</td><td>${pcT(r.t11,r.a[3])} ${tbar(r.t11,r.a[3])}</td></tr>`).join(''));
  bind(V);
  if(secFocus){const el=$('sec-'+secFocus);secFocus=null;if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'start'}))}
@@ -631,7 +632,7 @@ function renderXu(V){
   $('xh').textContent=xf==='yes'?'Khách đã thêm hoàn xu':xf==='no'?'Khách chưa thêm hoàn xu':xf==='out'?'Có trong danh sách, chưa có đơn 2026':'Tất cả khách';
   $('xs').textContent=`${rs.length} khách · chưa thêm xếp trước, theo doanh số T${LM}`;
   const dis=(xdb&&xcanW)||XLOC?'':'disabled';const hideBtn=false;
-  $('xl').innerHTML=rs.slice(0,xn).map(r=>`<div class="fi">${r.on?ico('shield','g'):ico('alert','r')}<div><h4>${esc(r.n)}</h4><p>${esc(r.id)}${r.k?' · '+esc(area(r.k))+' · '+esc(OW[own(r.k)].n):''}</p><div class="meta">${r.k?`DS 2026: ${sh(r.tt)} · T${LM}: ${sh(r.t11)} · mua cuối ${dm(r.k.last)}`:'Chưa có đơn trong dữ liệu doanh số 2026'}</div></div>
+  $('xl').innerHTML=rs.slice(0,xn).map(r=>`<div class="fi">${r.on?ico('shield','g'):ico('alert','r')}<div><h4>${esc(r.n)}</h4><p>${esc(r.id)}${r.k?' · '+esc(area(r.k))+' · '+esc(OW[own(r.k)].n):''}</p><div class="meta">${r.k?`DS 2026: ${sh(r.tt)} · SL ${nq(qT(r.k))} · T${LM}: ${sh(r.t11)} · mua cuối ${dm(r.k.last)}`:'Chưa có đơn trong dữ liệu doanh số 2026'}</div></div>
    <span class="tag ${r.on?'g':'r'}">${r.on?(r.d?'Đã thêm '+dm(r.d):'Đã thêm'):'Chưa thêm'}</span>${r.out?'':r.on?(r.man?`<div class="xa"><span class="gp">Cập nhật trên trang ${r.d?dm(r.d):''}${r.by&&xnames[r.by]?' · '+esc(xnames[r.by]):''}</span><button class="xb ghost" data-undo="${esc(r.id)}" ${dis}>Hoàn tác</button></div>`:''):(hideBtn?'':`<div class="xa"><button class="xb" data-add="${esc(r.id)}" ${dis}>＋ Thêm vào hoàn xu</button></div>`)}</div>`).join('')+(rs.length>xn?`<button class="more" id="xmore">Xem thêm ${Math.min(60,rs.length-xn)} khách</button>`:'')+(rs.length?'':'<p class="gp">Không có khách phù hợp.</p>');
   const m=$('xmore');if(m)m.onclick=()=>{xn+=60;list()};
  };
