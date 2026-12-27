@@ -23,6 +23,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #login{position:fixed;inset:0;z-index:999;background:var(--bg,#f3f4f6);display:grid;place-items:center;padding:20px}#lf{background:#fff;border-radius:16px;padding:28px;width:min(360px,100%);box-shadow:0 8px 30px rgba(0,0,0,.08);display:grid;gap:12px}#lf h2{margin:0;color:var(--tl2,#0f766e)}#lf p{margin:0;color:var(--mut,#6b7280)}#lf label{display:grid;gap:4px;font-weight:600;font-size:14px}#lf input{padding:11px;border:1px solid #d1d5db;border-radius:10px;font-size:16px}#lf button{padding:12px;border:0;border-radius:10px;background:var(--tl,#0d9488);color:#fff;font-weight:700;font-size:16px}#le{color:#b91c1c;min-height:1em}
 .bdmap{display:grid;gap:12px}.bdmap img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #e5e7eb}
+.pseg{display:flex;gap:6px;margin:4px 0 10px}.pseg button{flex:none;padding:7px 14px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-weight:700;color:var(--mut)}.pseg button[aria-pressed=true]{background:var(--tl);color:#fff;border-color:var(--tl)}.ptab table{min-width:900px}.ptab th,.ptab td{white-space:nowrap}.ptab td:first-child,.ptab th:first-child{position:sticky;left:0;background:#fff;z-index:1;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -422,6 +423,20 @@ function bind(el){
 }
 
 /* ---- Tổng quan ---- */
+let pmode='g';
+function prodCard(){
+ const ks=KH.filter(inSale),agg={},N=LM+1;
+ ks.forEach(k=>(k.L||[]).forEach(l=>{const ln=D.lines[l[0]];if(!ln)return;const key=pmode==='g'?ln[1]:ln[0];const a=agg[key]||(agg[key]={n:key,m:Array(12).fill(0),t:0});l[3].forEach((v,i)=>{a.m[i]+=v});a.t+=l[1]}));
+ let rows=Object.values(agg).filter(r=>r.t>0).sort((a,b)=>b.t-a.t);const all=rows.reduce((s,r)=>s+r.t,0);
+ const more=pmode==='l'&&rows.length>30;if(more)rows=rows.slice(0,30);
+ const mt=[...Array(N)].map((_,i)=>rows.reduce((s,r)=>s+r.m[i],0));
+ const th=[...Array(N)].map((_,i)=>`<th>T${i+1}</th>`).join('');
+ return `<div class="card" id="pcard"><div class="ct"><h3>Doanh số theo mặt hàng &amp; tháng</h3><small>${esc(scope())} · T12 tính đến ${dmy(D.asof)}</small></div>
+ <div class="pseg"><button data-pm="g" aria-pressed="${pmode==='g'}">Nhóm hàng</button><button data-pm="l" aria-pressed="${pmode==='l'}">Mặt hàng</button></div>
+ <div class="scroll ptab"><table><thead><tr><th>${pmode==='g'?'Nhóm hàng':'Mặt hàng'}</th><th>Tổng</th><th>Tỷ trọng</th>${th}</tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="num"><b>${sh(r.t)}</b></td><td class="num">${all?(r.t/all*100).toFixed(1).replace('.',','):0}%</td>${r.m.slice(0,N).map(v=>`<td class="num">${v?sh(v):'–'}</td>`).join('')}</tr>`).join('')}</tbody>
+ <tfoot><tr><th>Tổng${more?' (top 30)':''}</th><th>${sh(rows.reduce((s,r)=>s+r.t,0))}</th><th></th>${mt.map(v=>`<th>${sh(v)}</th>`).join('')}</tr></tfoot></table></div>
+ ${more?'<small style="color:var(--mut)">Hiện 30 mặt hàng doanh số cao nhất.</small>':''}</div>`;
+}
 function renderOverview(V){
  const L=lists(),ks=L.ks;
  const mon=[...Array(12)].map((_,i)=>sumM(ks,i));
@@ -641,7 +656,7 @@ function renderAll(){
  const V=$('views');
  if(v!==lastV||v!=='khach-hang'){V.innerHTML='';}
  lastV=v;
- if(v==='tong-quan'){renderOverview(V);V.insertAdjacentHTML('beforeend',`<div class="card"><div class="ct"><h3>Bản đồ khách hàng Miền Bắc</h3><small>Theo khu vực sale · bấm ảnh để phóng to</small></div><div class="bdmap"><a href="img/bando-1.jpg" target="_blank"><img src="img/bando-1.jpg" alt="Bản đồ khách hàng Miền Bắc theo khu vực sale" loading="lazy"></a><a href="img/bando-2.jpg" target="_blank"><img src="img/bando-2.jpg" alt="Bản đồ khách hàng Hà Nội theo quận/huyện" loading="lazy"></a></div></div>`)}else if(v==='target')renderTarget(V);else if(v==='chu-y')renderAttention(V);else if(v==='hoan-xu')renderXu(V);else renderKH(V);
+ if(v==='tong-quan'){renderOverview(V);V.insertAdjacentHTML('beforeend',prodCard());V.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{pmode=b.dataset.pm;document.getElementById('pcard').outerHTML=prodCard();renderAll()});V.insertAdjacentHTML('beforeend',`<div class="card"><div class="ct"><h3>Bản đồ khách hàng Miền Bắc</h3><small>Theo khu vực sale · bấm ảnh để phóng to</small></div><div class="bdmap"><a href="img/bando-1.jpg" target="_blank"><img src="img/bando-1.jpg" alt="Bản đồ khách hàng Miền Bắc theo khu vực sale" loading="lazy"></a><a href="img/bando-2.jpg" target="_blank"><img src="img/bando-2.jpg" alt="Bản đồ khách hàng Hà Nội theo quận/huyện" loading="lazy"></a></div></div>`)}else if(v==='target')renderTarget(V);else if(v==='chu-y')renderAttention(V);else if(v==='hoan-xu')renderXu(V);else renderKH(V);
 }
 addEventListener('hashchange',()=>{const s=secFocus;renderAll();if(cur){const kl=$('kl');if(kl)kl.scrollIntoView({block:'start'})}else if(!s)window.scrollTo(0,0)});
 const SO=[['all','Cả vùng Miền Bắc','M'],['L','Lê Bá Thành Long','L'],['S','Sale 2','S'],['T','Nguyễn Việt Toàn','T'],['K','Chuỗi Thảo Kính','K']];
