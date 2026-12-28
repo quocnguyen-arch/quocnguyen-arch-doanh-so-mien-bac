@@ -657,7 +657,7 @@ const PQ_API='';let PQ_AUTH=null;
 function renderQua(V){
  if(PQ.ready){PQ.render(V);return}
  const msg=t=>{V.innerHTML=head('Quà Tết 2027, Miền Bắc','Phát quà Tết',t)};
- if(!PQ_API){msg('Mục này chưa kết nối với Google Sheet phát quà.');return}
+ if(!PQ_API){msg('Mục này đang chờ kết nối với Google Sheet phát quà nên chưa có số liệu. Các mục doanh số vẫn dùng bình thường.');return}
  msg('Đang tải dữ liệu từ Google Sheet…');
  const o={api:PQ_API,...PQ_AUTH,toast},here=()=>location.hash==='#phat-qua';
  PQ.start(o).then(()=>{if(here())renderAll()}).catch(e=>{if(!here())return;if(e.kichHoat)PQ.kichHoat(V,o,()=>{if(here())renderAll()});else msg(esc(e.message))});
