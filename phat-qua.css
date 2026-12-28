@@ -1,0 +1,33 @@
+/* Mục Phát quà Tết. Dùng lại thẻ, nút, màu của trang; ở đây chỉ có phần riêng. */
+.pq{--p1:var(--tl);--p2:var(--s0);--p3:var(--s2);--p4:var(--line)}
+.pq .ftabs{margin-bottom:16px}.pq .ftabs .ft{flex:1 1 0}
+.pq .mbar{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--p4);margin:8px 0}
+.pq .mbar i{display:block;height:100%}
+.pq .p1{background:var(--p1)}.pq .p2{background:var(--p2)}.pq .p3{background:var(--p3)}.pq .p4{background:var(--p4)}
+.pq .sale{padding:16px 0;border-top:1px solid var(--line)}
+.pq .sale .hd{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+.pq .sale h4{margin:0;font-size:17px}
+.pq .kv{display:flex;flex-wrap:wrap;align-items:center;gap:2px 18px;font-size:14px;color:var(--mut)}.pq .kv b{color:var(--ink)}
+.pq .lk{border:0;background:none;color:var(--tl2);font-weight:800;min-height:44px;padding:0 4px}
+.pq .todo{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-top:1px solid var(--line);background:none;min-height:52px;padding:8px 0}
+.pq .todo b{font-size:22px;color:var(--warn)}
+.pq .f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:12px}
+.pq .f select{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:14px;padding:0 12px;background:var(--pn);font-size:16px}
+.pq .row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.7fr) auto;gap:8px 20px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}
+.pq .row h4{margin:0;font-size:16px;overflow-wrap:anywhere}
+.pq .row .b{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.pq .wn{color:var(--warn);font-size:14px}
+.pq .st{display:inline-block}
+.pq .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.pq td.wn{font-weight:700}
+@media(max-width:800px){.pq .f{grid-template-columns:repeat(2,minmax(0,1fr))}.pq .row{grid-template-columns:minmax(0,1fr)}.pq .row .b{justify-content:flex-start}}
+.pqd{border:0;border-radius:20px;padding:22px;width:min(520px,calc(100vw - 24px));max-height:92vh;overflow:auto;background:var(--pn);color:var(--ink)}
+.pqd::backdrop{background:rgba(20,35,42,.6)}
+.pqd h3{font-size:21px;margin-bottom:6px}
+.pqd label{display:block;font-size:14px;font-weight:700;margin-top:14px}
+.pqd input,.pqd select{display:block;width:100%;margin-top:4px;min-height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:var(--pn);font-size:16px;font-weight:400}
+.pqd input[type=file]{padding:9px 12px}
+.pqd .sl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.pqd .sl input{padding:0 4px;text-align:center}
+.pqd .loi{color:var(--warn);min-height:1.5em;margin:10px 0 0}
+.pqd .end{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
+.pqd img{max-width:100%;border-radius:12px;display:block}
