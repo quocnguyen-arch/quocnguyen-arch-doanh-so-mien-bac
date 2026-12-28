@@ -24,10 +24,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #login{position:fixed;inset:0;z-index:999;background:var(--bg,#f3f4f6);display:grid;place-items:center;padding:20px}#lf{background:#fff;border-radius:16px;padding:28px;width:min(360px,100%);box-shadow:0 8px 30px rgba(0,0,0,.08);display:grid;gap:12px}#lf h2{margin:0;color:var(--tl2,#0f766e)}#lf p{margin:0;color:var(--mut,#6b7280)}#lf label{display:grid;gap:4px;font-weight:600;font-size:14px}#lf input{padding:11px;border:1px solid #d1d5db;border-radius:10px;font-size:16px}#lf button{padding:12px;border:0;border-radius:10px;background:var(--tl,#0d9488);color:#fff;font-weight:700;font-size:16px}#le{color:#b91c1c;min-height:1em}
 .bdmap{display:grid;gap:12px}.bdmap img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #e5e7eb}
 .pseg{display:flex;gap:6px;margin:4px 0 10px}.pseg button{flex:none;padding:7px 14px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-weight:700;color:var(--mut)}.pseg button[aria-pressed=true]{background:var(--tl);color:#fff;border-color:var(--tl)}.ptab table{min-width:900px}.ptab th,.ptab td{white-space:nowrap}.ptab td:first-child,.ptab th:first-child{position:sticky;left:0;background:#fff;z-index:1;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+body.pqv main>.note{display:none}body.pqo .dnav,body.pqo .bnav{display:none}
 </style>
+<link rel="stylesheet" href="phat-qua.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-gift" viewBox="0 0 24 24"><path d="M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3a2.5 2.5 0 0 0 0 5h8a2.5 2.5 0 0 0 0-5c-2.5 0-4 5-4 5z"/></symbol>
 <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
 <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
@@ -54,13 +57,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .crumb i{font-style:normal;margin:0 10px;opacity:.6}
 .dnav{display:flex;gap:4px;margin-left:auto}
 .dnav a,.bnav a{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--mut);font-weight:600;border-radius:12px;padding:8px 12px;min-height:44px;white-space:nowrap}
-@media(min-width:901px) and (max-width:1180px){.crumb{display:none}}
+@media(min-width:901px) and (max-width:1320px){.crumb{display:none}}.dnav a{padding:8px 10px}
 .dnav a[aria-current=page],.bnav a[aria-current=page]{background:var(--soft);color:var(--tl2);font-weight:800}
 .ava{width:44px;height:44px;border-radius:50%;background:var(--tlbg);color:var(--tl2);display:grid;place-items:center;font-weight:800;flex:none}
 .bnav{display:none}
 @media(max-width:900px){body{padding-bottom:86px}.dnav{display:none}.ava{margin-left:auto}
- .bnav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--pn);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
- .bnav a{flex-direction:column;gap:2px;font-size:11.5px;padding:8px 1px;justify-content:center;white-space:nowrap}
+ .bnav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--pn);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+ .bnav a{flex-direction:column;gap:2px;font-size:clamp(9.5px,2.75vw,11.5px);padding:8px 0;justify-content:center;white-space:nowrap}
  }
 .menu{position:absolute;left:20px;top:60px;background:var(--pn);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.12);padding:8px;min-width:240px;display:none}
 .menu.on{display:block}
@@ -75,6 +78,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
   <a href="#target" data-v="target"><svg class="i"><use href="#i-target"/></svg>Target</a>
   <a href="#chu-y" data-v="chu-y"><svg class="i"><use href="#i-shield"/></svg>Cần chú ý</a>
   <a href="#hoan-xu" data-v="hoan-xu"><svg class="i"><use href="#i-coin"/></svg>Hoàn xu</a>
+  <a href="#phat-qua" data-v="phat-qua"><svg class="i"><use href="#i-gift"/></svg>Phát quà</a>
  </nav>
  <div class="ava" id="ava" title="Đang xem">M</div>
 </div></header>
@@ -258,10 +262,12 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 30px}
   <a href="#target" data-v="target"><svg class="i"><use href="#i-target"/></svg>Target</a>
   <a href="#chu-y" data-v="chu-y"><svg class="i"><use href="#i-shield"/></svg>Cần chú ý</a>
   <a href="#hoan-xu" data-v="hoan-xu"><svg class="i"><use href="#i-coin"/></svg>Hoàn xu</a>
+  <a href="#phat-qua" data-v="phat-qua"><svg class="i"><use href="#i-gift"/></svg>Phát quà</a>
 </nav>
 <footer class="w">RockyLens · Doanh số khách hàng Miền Bắc 2026 · <span id="fAsof"></span></footer>
 <div id="toast" role="status"></div>
 
+<script src="phat-qua.js"></script>
 <script>
 {
 
@@ -646,18 +652,31 @@ function renderXu(V){
 }
 let tuT;function toastU(m,undo){const t=$('toast');t.innerHTML='';const sp=document.createElement('span');sp.textContent=m;t.appendChild(sp);if(undo){const b=document.createElement('button');b.textContent='Hoàn tác';b.className='tu';b.onclick=()=>{t.style.display='none';undo()};t.appendChild(b)}t.style.display='flex';clearTimeout(tuT);tuT=setTimeout(()=>t.style.display='none',4500)}
 
+/* ---- Phát quà Tết (phat-qua.js) ---- */
+const PQ_API='';let PQ_AUTH=null;
+function renderQua(V){
+ if(PQ.ready){PQ.render(V);return}
+ const msg=t=>{V.innerHTML=head('Quà Tết 2027, Miền Bắc','Phát quà Tết',t)};
+ if(!PQ_API){msg('Mục này đang chờ kết nối với Google Sheet phát quà nên chưa có số liệu. Các mục doanh số vẫn dùng bình thường.');return}
+ msg('Đang tải dữ liệu từ Google Sheet…');
+ const o={api:PQ_API,...PQ_AUTH,toast},here=()=>location.hash==='#phat-qua';
+ PQ.start(o).then(()=>{if(here())renderAll()}).catch(e=>{if(!here())return;if(e.kichHoat)PQ.kichHoat(V,o,()=>{if(here())renderAll()});else msg(esc(e.message))});
+}
+
 /* ---- Router ---- */
-let lastV='';
+let lastV='',PQO=false;
 function renderAll(){
+ if(PQO){PQ.render($('views'));return}
  charts.splice(0).forEach(r=>r.disconnect());
  const h=decodeURIComponent(location.hash.slice(1)),k=BY[h]||null;
- const v=k?'khach-hang':['tong-quan','khach-hang','target','chu-y','hoan-xu'].includes(h)?h:'tong-quan';
+ const v=k?'khach-hang':['tong-quan','khach-hang','target','chu-y','hoan-xu','phat-qua'].includes(h)?h:'tong-quan';
  if(k!==cur){cur=k;open={};skuQ='';skuN=80}
  document.querySelectorAll('.dnav a,.bnav a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.body.classList.toggle('pqv',v==='phat-qua');
  const V=$('views');
  if(v!==lastV||v!=='khach-hang'){V.innerHTML='';}
  lastV=v;
- if(v==='tong-quan'){renderOverview(V);V.insertAdjacentHTML('beforeend',prodCard());V.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{pmode=b.dataset.pm;document.getElementById('pcard').outerHTML=prodCard();renderAll()});V.insertAdjacentHTML('beforeend',`<div class="card"><div class="ct"><h3>Bản đồ khách hàng Miền Bắc</h3><small>Theo khu vực sale · bấm ảnh để phóng to</small></div><div class="bdmap"><a href="img/bando-1.jpg" target="_blank"><img src="img/bando-1.jpg" alt="Bản đồ khách hàng Miền Bắc theo khu vực sale" loading="lazy"></a><a href="img/bando-2.jpg" target="_blank"><img src="img/bando-2.jpg" alt="Bản đồ khách hàng Hà Nội theo quận/huyện" loading="lazy"></a></div></div>`)}else if(v==='target')renderTarget(V);else if(v==='chu-y')renderAttention(V);else if(v==='hoan-xu')renderXu(V);else renderKH(V);
+ if(v==='tong-quan'){renderOverview(V);V.insertAdjacentHTML('beforeend',prodCard());V.querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{pmode=b.dataset.pm;document.getElementById('pcard').outerHTML=prodCard();renderAll()});V.insertAdjacentHTML('beforeend',`<div class="card"><div class="ct"><h3>Bản đồ khách hàng Miền Bắc</h3><small>Theo khu vực sale · bấm ảnh để phóng to</small></div><div class="bdmap"><a href="img/bando-1.jpg" target="_blank"><img src="img/bando-1.jpg" alt="Bản đồ khách hàng Miền Bắc theo khu vực sale" loading="lazy"></a><a href="img/bando-2.jpg" target="_blank"><img src="img/bando-2.jpg" alt="Bản đồ khách hàng Hà Nội theo quận/huyện" loading="lazy"></a></div></div>`)}else if(v==='target')renderTarget(V);else if(v==='chu-y')renderAttention(V);else if(v==='hoan-xu')renderXu(V);else if(v==='phat-qua')renderQua(V);else renderKH(V);
 }
 addEventListener('hashchange',()=>{const s=secFocus;renderAll();if(cur){const kl=$('kl');if(kl)kl.scrollIntoView({block:'start'})}else if(!s)window.scrollTo(0,0)});
 const SO=[['all','Cả vùng Miền Bắc','M'],['L','Lê Bá Thành Long','L'],['S','Sale 2','S'],['T','Nguyễn Việt Toàn','T'],['K','Chuỗi Thảo Kính','K']];
@@ -675,9 +694,16 @@ function boot(o){
  if(LOCK){const ss=$('saleSel');[...ss.options].forEach(x=>{if(x.value!==LOCK)x.remove()});ss.disabled=true;$('reset').style.display='none';sale=LOCK}
  setSale(LOCK||sale);renderAll();
 }
+function giftOnly(){
+ PQO=true;document.body.classList.add('pqv','pqo');document.querySelector('footer').firstChild.data='RockyLens · Phát quà Tết 2027 Miền Bắc';
+ document.querySelector('.crumb').lastChild.data='Quà Tết 2027';
+ const a=$('ava');a.outerHTML='<button class="bt" id="pqOut" style="margin-left:auto">Đăng xuất</button>';
+ $('pqOut').onclick=()=>{try{sessionStorage.removeItem('ds26-auth')}catch(e){}location.reload()};
+ renderAll();
+}
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 async function unlock(u,p){
- const r=await fetch('enc/'+encodeURIComponent(u)+'.json');if(!r.ok)throw 0;const e=await r.json();
+ const r=await fetch('enc/'+encodeURIComponent(u)+'.json');if(!r.ok)throw r.status===404?'noenc':0;const e=await r.json();
  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.s),iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
  const t=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.i)},k,b64(e.c));return JSON.parse(new TextDecoder().decode(t));
 }
@@ -685,7 +711,13 @@ async function unlock(u,p){
  const L=document.createElement('div');L.id='login';
  L.innerHTML='<form id="lf"><h2>Đăng nhập</h2><p>Doanh số khách hàng 2026 – Miền Bắc</p><label>Tài khoản<input id="lu" autocomplete="username" autocapitalize="none" required></label><label>Mật khẩu<input id="lp" type="password" autocomplete="current-password" required></label><button id="lb">Đăng nhập</button><small id="le"></small></form>';
  document.body.appendChild(L);
- const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';try{const o=await unlock(u,p);CUR_U=u;if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove();boot(o);addOut()}catch(e){$('le').textContent='Sai tài khoản hoặc mật khẩu.';$('lb').disabled=false}};
+ const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';const keep=()=>{if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove()};PQ_AUTH={user:u,pass:p};
+  try{const o=await unlock(u,p);CUR_U=u;keep();boot(o);addOut()}catch(e){
+   /* Tài khoản kho không có dữ liệu doanh số: chỉ mở mục Phát quà. */
+   if(e==='noenc'&&PQ_API){const g={api:PQ_API,...PQ_AUTH,toast};try{await PQ.start(g);keep();giftOnly();return}catch(x){
+    if(x.kichHoat&&p.length<8){$('le').textContent='Đặt mật khẩu từ 8 ký tự cho tài khoản này.';$('lb').disabled=false;return}
+    if(x.kichHoat){L.remove();document.body.classList.add('pqv','pqo');PQ.kichHoat($('views'),g,()=>{keep();giftOnly()});return}$('le').textContent=x.message;$('lb').disabled=false;return}}
+   $('le').textContent='Sai tài khoản hoặc mật khẩu.';$('lb').disabled=false}};
  $('lf').onsubmit=e=>{e.preventDefault();go($('lu').value.trim().toLowerCase(),$('lp').value,true)};
  const addOut=()=>{const r=$('reset').parentNode,x=document.createElement('button');x.textContent='Đăng xuất';x.onclick=()=>{try{sessionStorage.removeItem('ds26-auth')}catch(e){}location.reload()};r.appendChild(x)};
  try{const s=JSON.parse(sessionStorage.getItem('ds26-auth'));if(s)go(s[0],s[1],false)}catch(e){}
