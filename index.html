@@ -653,13 +653,14 @@ function renderXu(V){
 let tuT;function toastU(m,undo){const t=$('toast');t.innerHTML='';const sp=document.createElement('span');sp.textContent=m;t.appendChild(sp);if(undo){const b=document.createElement('button');b.textContent='Hoàn tác';b.className='tu';b.onclick=()=>{t.style.display='none';undo()};t.appendChild(b)}t.style.display='flex';clearTimeout(tuT);tuT=setTimeout(()=>t.style.display='none',4500)}
 
 /* ---- Phát quà Tết (phat-qua.js) ---- */
-const PQ_API='';let PQ_AUTH=null,pqErr='';
+const PQ_API='';let PQ_AUTH=null;
 function renderQua(V){
  if(PQ.ready){PQ.render(V);return}
  const msg=t=>{V.innerHTML=head('Quà Tết 2027, Miền Bắc','Phát quà Tết',t)};
  if(!PQ_API){msg('Mục này chưa kết nối với Google Sheet phát quà.');return}
  msg('Đang tải dữ liệu từ Google Sheet…');
- PQ.start({api:PQ_API,...PQ_AUTH,toast}).then(()=>{if(location.hash==='#phat-qua')renderAll()}).catch(e=>{if(location.hash==='#phat-qua')msg(esc(e.message))});
+ const o={api:PQ_API,...PQ_AUTH,toast},here=()=>location.hash==='#phat-qua';
+ PQ.start(o).then(()=>{if(here())renderAll()}).catch(e=>{if(!here())return;if(e.kichHoat)PQ.kichHoat(V,o,()=>{if(here())renderAll()});else msg(esc(e.message))});
 }
 
 /* ---- Router ---- */
@@ -713,7 +714,9 @@ async function unlock(u,p){
  const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';const keep=()=>{if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove()};PQ_AUTH={user:u,pass:p};
   try{const o=await unlock(u,p);CUR_U=u;keep();boot(o);addOut()}catch(e){
    /* Tài khoản kho không có dữ liệu doanh số: chỉ mở mục Phát quà. */
-   if(e==='noenc'&&PQ_API)try{await PQ.start({api:PQ_API,...PQ_AUTH,toast});keep();giftOnly();return}catch(x){$('le').textContent=x.message;$('lb').disabled=false;return}
+   if(e==='noenc'&&PQ_API){const g={api:PQ_API,...PQ_AUTH,toast};try{await PQ.start(g);keep();giftOnly();return}catch(x){
+    if(x.kichHoat&&p.length<8){$('le').textContent='Đặt mật khẩu từ 8 ký tự cho tài khoản này.';$('lb').disabled=false;return}
+    if(x.kichHoat){L.remove();document.body.classList.add('pqv','pqo');PQ.kichHoat($('views'),g,()=>{keep();giftOnly()});return}$('le').textContent=x.message;$('lb').disabled=false;return}}
    $('le').textContent='Sai tài khoản hoặc mật khẩu.';$('lb').disabled=false}};
  $('lf').onsubmit=e=>{e.preventDefault();go($('lu').value.trim().toLowerCase(),$('lp').value,true)};
  const addOut=()=>{const r=$('reset').parentNode,x=document.createElement('button');x.textContent='Đăng xuất';x.onclick=()=>{try{sessionStorage.removeItem('ds26-auth')}catch(e){}location.reload()};r.appendChild(x)};
