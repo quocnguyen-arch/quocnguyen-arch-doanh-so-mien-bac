@@ -653,7 +653,7 @@ function renderXu(V){
 let tuT;function toastU(m,undo){const t=$('toast');t.innerHTML='';const sp=document.createElement('span');sp.textContent=m;t.appendChild(sp);if(undo){const b=document.createElement('button');b.textContent='Hoàn tác';b.className='tu';b.onclick=()=>{t.style.display='none';undo()};t.appendChild(b)}t.style.display='flex';clearTimeout(tuT);tuT=setTimeout(()=>t.style.display='none',4500)}
 
 /* ---- Phát quà Tết (phat-qua.js) ---- */
-const PQ_API='';let PQ_AUTH=null;
+const PQ_API='https://script.google.com/macros/s/AKfycbxAoCzVAK8inv-Udw8nkKIu_ElpsdXoJC0vuxnBSskfJ0VxIXGujhFa6-rwOIFhPfi6/exec';let PQ_AUTH=null;
 function renderQua(V){
  if(PQ.ready){PQ.render(V);return}
  const msg=t=>{V.innerHTML=head('Quà Tết 2027, Miền Bắc','Phát quà Tết',t)};
