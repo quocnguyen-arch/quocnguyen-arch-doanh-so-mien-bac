@@ -76,6 +76,7 @@ function apDung(st, action, p) {
   const k = st.kh.find(x => x.ma === p.ma), f = st.phieu.find(x => x.id === p.id);
   if (action === 'giao' && k) Object.assign(k, { ngay: luc.slice(0, 10), luc, anh: !!p.anh, dang: true }, p.nguoi && { nguoi: p.nguoi }, vtp(k) && { vd: p.vd });
   if (action === 'huyGiao' && k) Object.assign(k, { ngay: '', luc: '', anh: false, dang: true }, vtp(k) ? { vd: '' } : { nguoi: '' });
+  if (action === 'suaNgay' && k) Object.assign(k, { ngay: p.ngay, luc: '', dang: true });
   if (action === 'taoPhieu') st.phieu.push({ id: 'Phiếu mới', loai: p.loai, sale: p.sale, tao: luc, nguoiTao: st.me.ten, sl: p.sl, tt: 'Chờ xác nhận', nhan: Z(), luc: '', nguoiXN: '', gc: p.gc, dang: true });
   if (action === 'xacNhan' && f) Object.assign(f, { tt: 'Đã nhận', nhan: p.sl, luc, nguoiXN: st.me.ten, gc: [f.gc, p.gc].filter(Boolean).join(' | '), dang: true });
   if (action === 'huyPhieu' && f) Object.assign(f, { tt: 'Đã hủy', dang: true });
@@ -173,7 +174,7 @@ const danhSach = () => `<div class="card"><div class="srch" style="margin:0"><sv
 function veDs() {
   const a = locKhach();
   root.querySelector('[data-ds]').innerHTML = `<p class="gp" style="margin:0 0 10px">${a.length} khách, ${sum(a.map(k => k.set))} set</p>` + a.slice(0, hien).map(k => {
-    const t = tinhTrang(k), nut = k.dang ? '<span class="gp">Đang lưu…</span>' : !ghiDuoc(k) ? '' : k.ngay ? `<button class="lk" data-huy="${h(k.ma)}">Hủy ghi nhận</button>` : `<button class="xb" data-giao="${h(k.ma)}">${vtp(k) ? 'Ghi gửi VTP' : 'Ghi đã giao'}</button>`;
+    const t = tinhTrang(k), nut = k.dang ? '<span class="gp">Đang lưu…</span>' : !ghiDuoc(k) ? '' : k.ngay ? `${S.me.vai === 'Quản lý' ? `<button class="lk" data-sn="${h(k.ma)}">Sửa ngày</button>` : ''}<button class="lk" data-huy="${h(k.ma)}">Hủy ghi nhận</button>` : `<button class="xb" data-giao="${h(k.ma)}">${vtp(k) ? 'Ghi gửi VTP' : 'Ghi đã giao'}</button>`;
     return `<article class="row"><div><h4>${h(k.ten)}</h4><div class="gp">${h(k.ma)} · ${h(k.tinh)} · ${h(k.sale)}</div>${k.gc ? `<div class="wn">${h(k.gc)}</div>` : ''}</div>
     <div><span class="st ${t === 'Quá lịch' ? 'off' : t === 'Hôm nay' ? 'mid' : 'on'}">${t}${k.ngay ? ' ' + (k.luc ? gio(k.luc) : dm(k.ngay)) : k.tuyen && !vtp(k) ? ' ' + dm(k.tuyen) : ''}</span> <b>${h(mota(k.sl))}</b> <span class="gp">${h(k.ht)}</span>
     <div class="gp">${h([k.dc, k.sdt, k.nguoi && 'Người nhận: ' + k.nguoi, k.vd && 'Vận đơn: ' + k.vd].filter(Boolean).join(' · '))}</div></div>
@@ -231,6 +232,15 @@ async function nenAnh(file) {
   c.width = im.width * t; c.height = im.height * t; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', .75);
 }
+/** Chỉ quản lý: sửa ngày của khách đã giao từ trước nhưng ghi nhận muộn. */
+function formSuaNgay(ma) {
+  const k = S.kh.find(x => x.ma === ma), nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+  moForm(`<h3>Sửa ngày ${vtp(k) ? 'gửi' : 'giao'}</h3><div>${h(k.ten)}</div><label>Ngày ${vtp(k) ? 'gửi' : 'giao'} đúng<input name="ngay" type="date" required max="${nay}" value="${h(k.ngay)}"></label>
+  <p class="gp">Nhật ký sẽ ghi lại ngày cũ và ngày mới.</p>`, f => {
+    if (f.ngay.value === k.ngay) return dlg.close();
+    lam('suaNgay', { ma, ngay: f.ngay.value }, 'Đã sửa ngày', 'Sửa ngày ' + k.ten);
+  }, 'Lưu ngày');
+}
 function formGiao(ma) {
   const k = S.kh.find(x => x.ma === ma), v = vtp(k), du = v || kho(k.sale).giu.every((n, i) => n >= k.sl[i]);
   moForm(`<h3>${v ? 'Ghi nhận gửi VTP' : 'Ghi nhận đã giao'}</h3><div>${h(k.ten)}</div><div class="gp">${h(mota(k.sl))}</div>
@@ -283,6 +293,7 @@ async function bam(e) {
   else if (d.loc === 'bg') sang('bg');
   else if (d.loc) { const i = d.loc.indexOf(':'); loc = { ...LOC0, [d.loc.slice(0, i)]: d.loc.slice(i + 1) }; sang('kh'); }
   else if (d.giao) formGiao(d.giao);
+  else if (d.sn) formSuaNgay(d.sn);
   else if (d.lap) formPhieu(d.lap);
   else if (d.xn) formXacNhan(d.xn);
   else if (d.huy) { const k = S.kh.find(x => x.ma === d.huy); moForm(`<h3>Hủy ghi nhận giao?</h3><p>${h(k.ten)} sẽ trở lại trạng thái chưa giao.</p>`, () => lam('huyGiao', { ma: k.ma }, 'Đã hủy ghi nhận', 'Hủy ghi nhận ' + k.ten), 'Hủy ghi nhận'); }
