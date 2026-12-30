@@ -26,7 +26,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 .pseg{display:flex;gap:6px;margin:4px 0 10px}.pseg button{flex:none;padding:7px 14px;border-radius:999px;border:1px solid #d1d5db;background:#fff;font-weight:700;color:var(--mut)}.pseg button[aria-pressed=true]{background:var(--tl);color:#fff;border-color:var(--tl)}.ptab table{min-width:900px}.ptab th,.ptab td{white-space:nowrap}.ptab td:first-child,.ptab th:first-child{position:sticky;left:0;background:#fff;z-index:1;max-width:190px;overflow:hidden;text-overflow:ellipsis}
 body.pqv main>.note{display:none}body.pqo .dnav,body.pqo .bnav{display:none}
 </style>
-<link rel="stylesheet" href="phat-qua.css">
+<link rel="stylesheet" href="phat-qua.css?v=2">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -267,7 +267,7 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 30px}
 <footer class="w">RockyLens · Doanh số khách hàng Miền Bắc 2026 · <span id="fAsof"></span></footer>
 <div id="toast" role="status"></div>
 
-<script src="phat-qua.js"></script>
+<script src="phat-qua.js?v=2"></script>
 <script>
 {
 
@@ -660,7 +660,7 @@ function renderQua(V){
  if(!PQ_API){msg('Mục này đang chờ kết nối với Google Sheet phát quà nên chưa có số liệu. Các mục doanh số vẫn dùng bình thường.');return}
  msg('Đang tải dữ liệu từ Google Sheet…');
  const o={api:PQ_API,...PQ_AUTH,toast},here=()=>location.hash==='#phat-qua';
- PQ.start(o).then(()=>{if(here())renderAll()}).catch(e=>{if(!here())return;if(e.kichHoat)PQ.kichHoat(V,o,()=>{if(here())renderAll()});else msg(esc(e.message))});
+ PQ.start(o).then(()=>{if(here())renderAll()}).catch(e=>{if(here())msg(esc(e.message))});
 }
 
 /* ---- Router ---- */
@@ -714,9 +714,7 @@ async function unlock(u,p){
  const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';const keep=()=>{if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove()};PQ_AUTH={user:u,pass:p};
   try{const o=await unlock(u,p);CUR_U=u;keep();boot(o);addOut()}catch(e){
    /* Tài khoản kho không có dữ liệu doanh số: chỉ mở mục Phát quà. */
-   if(e==='noenc'&&PQ_API){const g={api:PQ_API,...PQ_AUTH,toast};try{await PQ.start(g);keep();giftOnly();return}catch(x){
-    if(x.kichHoat&&p.length<8){$('le').textContent='Đặt mật khẩu từ 8 ký tự cho tài khoản này.';$('lb').disabled=false;return}
-    if(x.kichHoat){L.remove();document.body.classList.add('pqv','pqo');PQ.kichHoat($('views'),g,()=>{keep();giftOnly()});return}$('le').textContent=x.message;$('lb').disabled=false;return}}
+   if(e==='noenc'&&PQ_API){const g={api:PQ_API,...PQ_AUTH,toast};try{await PQ.start(g);keep();giftOnly();return}catch(x){$('le').textContent=x.message;$('lb').disabled=false;return}}
    $('le').textContent='Sai tài khoản hoặc mật khẩu.';$('lb').disabled=false}};
  $('lf').onsubmit=e=>{e.preventDefault();go($('lu').value.trim().toLowerCase(),$('lp').value,true)};
  const addOut=()=>{const r=$('reset').parentNode,x=document.createElement('button');x.textContent='Đăng xuất';x.onclick=()=>{try{sessionStorage.removeItem('ds26-auth')}catch(e){}location.reload()};r.appendChild(x)};

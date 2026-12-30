@@ -1,6 +1,6 @@
 /* Mục Phát quà Tết 2027: tiến độ từng sale, danh sách khách, bàn giao quà giữa kho và sale.
    Dữ liệu nằm trong Google Sheet, đọc và ghi qua Apps Script; tệp này không chứa dữ liệu khách.
-   Dùng: await PQ.start({api, user, pass, toast, ma}) rồi PQ.render(phần_tử). */
+   Dùng: await PQ.start({api, user, pass, toast}) rồi PQ.render(phần_tử). */
 window.PQ = (() => {
 const h = x => String(x ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const VIP = ['VIP 1', 'VIP 2', 'VIP 3', 'VIP 4', 'VIP 5'], Z = () => [0, 0, 0, 0, 0];
@@ -17,25 +17,29 @@ let S = null, goi, toast = () => {}, root = null, dlg, tab = 'tq', loc = { ...LO
 
 // ---------- Kết nối ----------
 /** Khóa gửi lên máy chủ được suy ra từ mật khẩu; mật khẩu không rời khỏi máy. */
-async function khoa(user, pass) {
-  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(pass), 'PBKDF2', false, ['deriveBits']);
-  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: e.encode('phat-qua-2027|' + user), iterations: 150000, hash: 'SHA-256' }, k, 256);
+async function khoa(pass, muoi) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveBits']);
+  const b = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: muoi, iterations: 150000, hash: 'SHA-256' }, k, 256);
   return btoa(String.fromCharCode(...new Uint8Array(b)));
 }
-function quaMang(api, user, pass, ma) {
-  const k = khoa(user, pass);
-  return async (action, p) => {
-    const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ u: user, k: await k, a: action, p: p || {}, m: ma }) });
+function quaMang(api, user, pass) {
+  const k = khoa(pass, new TextEncoder().encode('phat-qua-2027|' + user));
+  const gui = async (a, p, m) => {
+    const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ u: user, k: await k, a, p: p || {}, m }) });
     if (!r.ok) throw new Error('Không kết nối được Google Sheet, thử lại sau.');
-    const j = await r.json();
-    if (!j.ok) throw Object.assign(new Error(j.error), { kichHoat: j.kichHoat });
-    ma = undefined;
+    return r.json();
+  };
+  return async (action, p) => {
+    let j = await gui(action, p);
+    // Lần đầu dùng: máy chủ đối chiếu mật khẩu với web doanh số, người dùng không phải làm gì.
+    if (j.muoi) j = await gui(action, p, await khoa(pass, Uint8Array.from(atob(j.muoi), c => c.charCodeAt(0))));
+    if (!j.ok) throw new Error(j.error);
     return j;
   };
 }
 async function start(o) {
   toast = o.toast || toast;
-  goi = o.goi || quaMang(o.api, o.user, o.pass, o.ma);
+  goi = o.goi || quaMang(o.api, o.user, o.pass);
   S = (await goi('state')).state;
   clearInterval(hen);
   hen = setInterval(tai, 60000);
@@ -43,18 +47,6 @@ async function start(o) {
 async function tai() {
   if (document.hidden || ban || !root?.isConnected || dlg?.open) return;
   try { const r = await goi('state'); if (ban || dlg?.open) return; S = r.state; if (tab === 'kh') veDs(); else ve(); } catch { /* lần sau thử lại */ }
-}
-
-/** Màn hình nhập mã kích hoạt, chỉ hiện ở lần đầu của mỗi tài khoản. */
-function kichHoat(V, o, xong) {
-  V.innerHTML = `<div class="eb">Quà Tết 2027, Miền Bắc</div><h1 class="h1">Kích hoạt mục Phát quà</h1><p class="lead">Tài khoản ${h(o.user)} mở mục này lần đầu. Nhập mã kích hoạt; quản lý xem mã ở tab Phan_quyen trong Google Sheet.</p>
-  <form class="pq card kh"><label>Mã kích hoạt<input name="ma" required autocomplete="off" autocapitalize="characters"></label><button class="xb">Kích hoạt</button><p class="wn" role="alert"></p></form>`;
-  const f = V.querySelector('form');
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const b = f.querySelector('button'); b.disabled = true;
-    try { await start({ ...o, ma: f.ma.value }); xong(); } catch (x) { f.querySelector('.wn').textContent = x.message; b.disabled = false; }
-  };
 }
 
 // ---------- Tính toán ----------
@@ -230,5 +222,5 @@ async function bam(e) {
   else if (d.anh) { try { const r = await goi('xemAnh', { ma: d.anh }); moForm('<h3>Ảnh xác nhận</h3><img alt="Ảnh xác nhận giao quà">'); dlg.querySelector('img').src = r.anh; } catch (x) { toast(x.message); } }
   else if ('them' in d) { hien += 50; veDs(); }
 }
-return { start, render, kichHoat, get ready() { return !!S; } };
+return { start, render, get ready() { return !!S; } };
 })();
