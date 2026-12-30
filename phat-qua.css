@@ -31,3 +31,5 @@
 .pqd .loi{color:var(--warn);min-height:1.5em;margin:10px 0 0}
 .pqd .end{display:flex;justify-content:flex-end;gap:10px;margin-top:12px}
 .pqd img{max-width:100%;border-radius:12px;display:block}
+.pq .hong{border-color:var(--warn);margin-bottom:16px}.pq .hong p{margin:6px 0}
+.pq .luu{margin:0 0 12px;font-weight:700}
