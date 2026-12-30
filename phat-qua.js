@@ -1,6 +1,6 @@
 /* Mục Phát quà Tết 2027: tiến độ từng sale, danh sách khách, bàn giao quà giữa kho và sale.
    Dữ liệu nằm trong Google Sheet, đọc và ghi qua Apps Script; tệp này không chứa dữ liệu khách.
-   Dùng: await PQ.start({api, user, pass, toast}) rồi PQ.render(phần_tử). */
+   Dùng: await PQ.start({api, user, pass, toast, nho}) rồi PQ.render(phần_tử). */
 window.PQ = (() => {
 const h = x => String(x ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const VIP = ['VIP 1', 'VIP 2', 'VIP 3', 'VIP 4', 'VIP 5'], Z = () => [0, 0, 0, 0, 0];
@@ -13,7 +13,7 @@ const ico = (n, c) => `<span class="ic ${c}"><svg class="i"><use href="#i-${n}"/
 const TABS = [['tq', 'Tổng quan'], ['kh', 'Khách'], ['bg', 'Bàn giao'], ['nk', 'Nhật ký']];
 const TT = ['Quá lịch', 'Hôm nay', 'Sắp tới', 'Chưa có lịch', 'Đã giao', 'Chưa gửi', 'Đã gửi', 'Thiếu ảnh', 'Kiểm tra địa chỉ'];
 const LOC0 = { q: '', sale: '', ht: '', tt: '', tinh: '' };
-let S = null, goi, toast = () => {}, root = null, dlg, tab = 'tq', loc = { ...LOC0 }, hien = 50, ban = false, hen;
+let S = null, goc = null, hang = [], loiLuu = [], dangMo = null, luot = 0, khoNho = '', goi, toast = () => {}, root = null, dlg, tab = 'tq', loc = { ...LOC0 }, hien = 50, hen;
 
 // ---------- Kết nối ----------
 /** Khóa gửi lên máy chủ được suy ra từ mật khẩu; mật khẩu không rời khỏi máy. */
@@ -37,17 +37,73 @@ function quaMang(api, user, pass) {
     return j;
   };
 }
-async function start(o) {
+/** Mở kết nối. Gọi nhiều lần cùng lúc chỉ tải một lần. nho: dùng ngay dữ liệu đã lưu trong thẻ này rồi cập nhật ngầm. */
+function start(o) {
+  if (S) return Promise.resolve();
+  return dangMo ??= mo(o).finally(() => { dangMo = null; });
+}
+async function mo(o) {
   toast = o.toast || toast;
   goi = o.goi || quaMang(o.api, o.user, o.pass);
-  S = (await goi('state')).state;
+  khoNho = 'pq27-' + o.user;
+  let cu = null;
+  if (o.nho) try { cu = JSON.parse(sessionStorage.getItem(khoNho)); } catch { /* không có thì tải mới */ }
+  if (cu) { goc = cu; S = tinh(); setTimeout(tai); } else nhanGoc((await goi('state')).state);
   clearInterval(hen);
-  hen = setInterval(tai, 60000);
+  hen = setInterval(() => { if (!document.hidden && root?.isConnected && !dlg?.open) tai(); }, 60000);
 }
+function nhanGoc(st) {
+  goc = st; S = tinh(); luot++;
+  try { sessionStorage.setItem(khoNho, JSON.stringify(st)); } catch { /* hết chỗ thì thôi */ }
+}
+/** Tải bản mới; bỏ kết quả nếu trong lúc chờ đã có thao tác ghi. */
 async function tai() {
-  if (document.hidden || ban || !root?.isConnected || dlg?.open) return;
-  try { const r = await goi('state'); if (ban || dlg?.open) return; S = r.state; if (tab === 'kh') veDs(); else ve(); } catch { /* lần sau thử lại */ }
+  if (hang.length) return;
+  const l = luot;
+  try { const r = await goi('state'); if (l !== luot || hang.length) return; nhanGoc(r.state); veLai(); } catch { /* lần sau thử lại */ }
 }
+
+// ---------- Lưu ngầm ----------
+/** Trạng thái hiển thị = dữ liệu máy chủ + các thao tác đang chờ lưu. */
+function tinh() {
+  if (!hang.length) return goc;
+  const st = structuredClone(goc);
+  hang.forEach(v => apDung(st, v.action, v.p));
+  return st;
+}
+function apDung(st, action, p) {
+  const luc = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 19) + '+07:00';
+  const k = st.kh.find(x => x.ma === p.ma), f = st.phieu.find(x => x.id === p.id);
+  if (action === 'giao' && k) Object.assign(k, { ngay: luc.slice(0, 10), luc, anh: !!p.anh, dang: true }, p.nguoi && { nguoi: p.nguoi }, vtp(k) && { vd: p.vd });
+  if (action === 'huyGiao' && k) Object.assign(k, { ngay: '', luc: '', anh: false, dang: true }, vtp(k) ? { vd: '' } : { nguoi: '' });
+  if (action === 'taoPhieu') st.phieu.push({ id: 'Phiếu mới', loai: p.loai, sale: p.sale, tao: luc, nguoiTao: st.me.ten, sl: p.sl, tt: 'Chờ xác nhận', nhan: Z(), luc: '', nguoiXN: '', gc: p.gc, dang: true });
+  if (action === 'xacNhan' && f) Object.assign(f, { tt: 'Đã nhận', nhan: p.sl, luc, nguoiXN: st.me.ten, gc: [f.gc, p.gc].filter(Boolean).join(' | '), dang: true });
+  if (action === 'huyPhieu' && f) Object.assign(f, { tt: 'Đã hủy', dang: true });
+}
+/** Hiện kết quả ngay, gửi lên Google Sheet lần lượt phía sau. Lỗi thì trả lại như cũ và báo. */
+function lam(action, p, xong, ten) {
+  hang.push({ action, p, xong, ten });
+  luot++;
+  S = tinh();
+  dlg.close();
+  if (root?.isConnected) ve();
+  if (hang.length === 1) guiHang();
+}
+async function guiHang() {
+  while (hang.length) {
+    const v = hang[0];
+    let st = null, loi = '';
+    try { st = (await goi(v.action, v.p)).state; } catch (e) { loi = e.message; }
+    // Mất mạng giữa chừng thì chưa biết Sheet đã ghi hay chưa, nên tải lại để hiện đúng.
+    if (loi) try { st = (await goi('state')).state; } catch { /* giữ dữ liệu cũ */ }
+    hang.shift();
+    if (loi) loiLuu.push(`${v.ten}: ${loi}`);
+    if (st) nhanGoc(st); else S = tinh();
+    veLai();
+    toast(loi ? 'Chưa lưu được: ' + v.ten : v.xong);
+  }
+}
+addEventListener('beforeunload', e => { if (hang.length) e.preventDefault(); });
 
 // ---------- Tính toán ----------
 const vtp = k => k.ht === 'Gửi VTP';
@@ -72,8 +128,8 @@ function tinhTrang(k) {
 const canKiemTra = k => /kiểm tra|chưa xác định|không hợp lệ|bổ sung/i.test(k.gc) || k.ktra;
 const choLau = p => p.tt === 'Chờ xác nhận' && Date.now() - Date.parse(p.tao) > 2 * 864e5;
 const lech = p => p.tt === 'Đã nhận' && p.sl.some((n, i) => n !== p.nhan[i]);
-const xacNhanDuoc = p => p.tt === 'Chờ xác nhận' && (S.me.vai === 'Quản lý' || (p.loai === 'Trả kho' ? S.me.vai === 'Kho' : S.me.vai === 'Sale'));
-const huyDuoc = p => p.tt === 'Chờ xác nhận' && (S.me.vai === 'Quản lý' || (p.loai === 'Trả kho' ? S.me.vai === 'Sale' : S.me.vai === 'Kho'));
+const xacNhanDuoc = p => !p.dang && p.tt === 'Chờ xác nhận' && (S.me.vai === 'Quản lý' || (p.loai === 'Trả kho' ? S.me.vai === 'Kho' : S.me.vai === 'Sale'));
+const huyDuoc = p => !p.dang && p.tt === 'Chờ xác nhận' && (S.me.vai === 'Quản lý' || (p.loai === 'Trả kho' ? S.me.vai === 'Sale' : S.me.vai === 'Kho'));
 const ghiDuoc = k => vtp(k) || S.me.vai !== 'Kho';
 const thanh = a => { const t = sum(a) || 1; return `<div class="mbar" aria-hidden="true">${a.map((n, i) => `<i class="p${i + 1}" style="width:${n / t * 100}%"></i>`).join('')}</div>`; };
 
@@ -117,18 +173,18 @@ const danhSach = () => `<div class="card"><div class="srch" style="margin:0"><sv
 function veDs() {
   const a = locKhach();
   root.querySelector('[data-ds]').innerHTML = `<p class="gp" style="margin:0 0 10px">${a.length} khách, ${sum(a.map(k => k.set))} set</p>` + a.slice(0, hien).map(k => {
-    const t = tinhTrang(k), nut = !ghiDuoc(k) ? '' : k.ngay ? `<button class="lk" data-huy="${h(k.ma)}">Hủy ghi nhận</button>` : `<button class="xb" data-giao="${h(k.ma)}">${vtp(k) ? 'Ghi gửi VTP' : 'Ghi đã giao'}</button>`;
+    const t = tinhTrang(k), nut = k.dang ? '<span class="gp">Đang lưu…</span>' : !ghiDuoc(k) ? '' : k.ngay ? `<button class="lk" data-huy="${h(k.ma)}">Hủy ghi nhận</button>` : `<button class="xb" data-giao="${h(k.ma)}">${vtp(k) ? 'Ghi gửi VTP' : 'Ghi đã giao'}</button>`;
     return `<article class="row"><div><h4>${h(k.ten)}</h4><div class="gp">${h(k.ma)} · ${h(k.tinh)} · ${h(k.sale)}</div>${k.gc ? `<div class="wn">${h(k.gc)}</div>` : ''}</div>
-    <div><span class="st ${t === 'Quá lịch' ? 'off' : t === 'Hôm nay' ? 'mid' : 'on'}">${t}${k.ngay ? ' ' + dm(k.ngay) : k.tuyen && !vtp(k) ? ' ' + dm(k.tuyen) : ''}</span> <b>${h(mota(k.sl))}</b> <span class="gp">${h(k.ht)}</span>
+    <div><span class="st ${t === 'Quá lịch' ? 'off' : t === 'Hôm nay' ? 'mid' : 'on'}">${t}${k.ngay ? ' ' + (k.luc ? gio(k.luc) : dm(k.ngay)) : k.tuyen && !vtp(k) ? ' ' + dm(k.tuyen) : ''}</span> <b>${h(mota(k.sl))}</b> <span class="gp">${h(k.ht)}</span>
     <div class="gp">${h([k.dc, k.sdt, k.nguoi && 'Người nhận: ' + k.nguoi, k.vd && 'Vận đơn: ' + k.vd].filter(Boolean).join(' · '))}</div></div>
-    <div class="b">${k.anh ? `<button class="lk" data-anh="${h(k.ma)}">Xem ảnh</button>` : ''}${nut}</div></article>`;
+    <div class="b">${k.anh && !k.dang ? `<button class="lk" data-anh="${h(k.ma)}">Xem ảnh</button>` : ''}${nut}</div></article>`;
   }).join('') + (a.length > hien ? `<button class="more" data-them>Xem thêm ${Math.min(50, a.length - hien)} khách</button>` : a.length ? '' : '<p class="gp">Không có khách nào khớp bộ lọc.</p>');
 }
 function banGiao() {
   const ds = [...S.phieu].reverse(), cho = ds.filter(p => p.tt === 'Chờ xác nhận'), xong = ds.filter(p => p.tt !== 'Chờ xác nhận');
   const phieu = p => `<article class="row"><div><h4>${h(p.id)} · ${p.loai === 'Trả kho' ? h(p.sale) + ' trả kho' : 'Kho giao ' + h(p.sale)}</h4><div class="gp">Lập ${gio(p.tao)} bởi ${h(p.nguoiTao)}${p.luc ? `, xác nhận ${gio(p.luc)} bởi ${h(p.nguoiXN)}` : ''}</div></div>
     <div><span class="st ${choLau(p) || lech(p) ? 'off' : p.tt === 'Đã nhận' ? 'on' : 'mid'}">${lech(p) ? 'Lệch số' : h(p.tt)}</span> <b>${sum(p.sl)} set</b> <span class="gp">${h(mota(p.sl))}</span>${lech(p) ? `<div class="wn">Thực nhận ${sum(p.nhan)} set: ${h(mota(p.nhan))}</div>` : ''}${p.gc ? `<div class="gp">${h(p.gc)}</div>` : ''}</div>
-    <div class="b">${huyDuoc(p) ? `<button class="lk" data-hp="${h(p.id)}">Hủy phiếu</button>` : ''}${xacNhanDuoc(p) ? `<button class="xb" data-xn="${h(p.id)}">Xác nhận nhận quà</button>` : ''}</div></article>`;
+    <div class="b">${p.dang ? '<span class="gp">Đang lưu…</span>' : ''}${huyDuoc(p) ? `<button class="lk" data-hp="${h(p.id)}">Hủy phiếu</button>` : ''}${xacNhanDuoc(p) ? `<button class="xb" data-xn="${h(p.id)}">Xác nhận nhận quà</button>` : ''}</div></article>`;
   return `<div class="card"><div class="ct"><h3>Quà sale đang giữ</h3></div><div class="scroll"><table><thead><tr><th>Sale</th>${VIP.map(t => `<th>${t}</th>`).join('')}<th>Đang giữ</th><th>Còn phải nhận</th></tr></thead><tbody>${S.sales.map(s => { const m = kho(s); return `<tr><td>${h(s)}</td>${m.giu.map(n => `<td>${n}</td>`).join('')}<td><b>${sum(m.giu)}</b></td><td>${sum(m.con)}</td></tr>`; }).join('')}</tbody></table></div>
   <div class="acts">${S.me.vai !== 'Sale' ? '<button class="xb" data-lap="Giao sale">Lập phiếu kho giao sale</button>' : ''}${S.me.vai !== 'Kho' ? '<button class="xb ghost" data-lap="Trả kho">Lập phiếu sale trả kho</button>' : ''}</div></div>
   <div class="sp"></div><div class="card"><div class="ct"><h3>Chờ xác nhận (${cho.length})</h3></div>${cho.map(phieu).join('') || '<p class="gp">Không có phiếu nào đang chờ.</p>'}</div>
@@ -136,9 +192,18 @@ function banGiao() {
 }
 const nhatKy = () => `<div class="card"><div class="ct"><h3>Nhật ký thao tác</h3><small>${S.log.length} lượt gần nhất</small></div>${S.log.map(l => `<article class="row"><div><h4>${h(l.viec)}</h4><div class="gp">${gio(l.luc)} · ${h(l.ai)}</div></div><div>${h(l.doi)} <span class="gp">${h(l.ma)}</span><div class="gp">${h(l.ct)}</div></div></article>`).join('') || '<p class="gp">Chưa có thao tác nào.</p>'}</div>`;
 
+/** Vẽ lại sau khi có dữ liệu mới, giữ nguyên ô đang gõ. */
+function veLai() {
+  if (!root?.isConnected) return;
+  if (tab === 'kh') { veDs(); veLoi(); } else ve();
+}
+function veLoi() {
+  root.querySelector('[data-loi]').innerHTML = (hang.length ? `<p class="gp luu" role="status">Đang lưu ${hang.length} thao tác lên Google Sheet…</p>` : '') + (loiLuu.length ? `<div class="card hong" role="alert"><b>Lỗi khi lưu. Bạn xem lại, nếu chưa có thì làm lại:</b>${loiLuu.map(x => `<p>${h(x)}</p>`).join('')}<button class="xb ghost" data-xoaloi>Đã hiểu</button></div>` : '');
+}
 function ve() {
   const n = S.phieu.filter(xacNhanDuoc).length;
-  root.innerHTML = `<div class="ftabs">${TABS.map(([id, t]) => `<button class="ft" data-tab="${id}" aria-pressed="${id === tab}">${t}${id === 'bg' && n ? `<span>${n}</span>` : ''}</button>`).join('')}</div><div>${{ tq: tongQuan, kh: danhSach, bg: banGiao, nk: nhatKy }[tab]()}</div>`;
+  root.innerHTML = `<div data-loi></div><div class="ftabs">${TABS.map(([id, t]) => `<button class="ft" data-tab="${id}" aria-pressed="${id === tab}">${t}${id === 'bg' && n ? `<span>${n}</span>` : ''}</button>`).join('')}</div><div>${{ tq: tongQuan, kh: danhSach, bg: banGiao, nk: nhatKy }[tab]()}</div>`;
+  veLoi();
   if (tab === 'kh') veDs();
 }
 function render(V) {
@@ -150,14 +215,7 @@ function render(V) {
 }
 
 // ---------- Biểu mẫu ----------
-async function lam(action, p, xong) {
-  if (ban) return;
-  ban = true;
-  const nut = [...dlg.querySelectorAll('button')]; nut.forEach(b => { b.disabled = true; });
-  try { S = (await goi(action, p)).state; dlg.close(); if (root?.isConnected) ve(); toast(xong); }
-  catch (e) { dlg.querySelector('.loi').textContent = e.message; }
-  finally { ban = false; nut.forEach(b => { b.disabled = false; }); }
-}
+const baoLoi = t => { [...dlg.querySelectorAll('.loi')].pop().textContent = t; };
 function moForm(html, gui, nhan = 'Lưu') {
   if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'pqd'; document.body.append(dlg); }
   dlg.innerHTML = `<form>${html}<p class="loi" role="alert"></p><div class="end"><button type="button" class="xb ghost" data-dong>Đóng</button>${gui ? `<button class="xb">${nhan}</button>` : ''}</div></form>`;
@@ -177,19 +235,25 @@ function formGiao(ma) {
   const k = S.kh.find(x => x.ma === ma), v = vtp(k), du = v || kho(k.sale).giu.every((n, i) => n >= k.sl[i]);
   moForm(`<h3>${v ? 'Ghi nhận gửi VTP' : 'Ghi nhận đã giao'}</h3><div>${h(k.ten)}</div><div class="gp">${h(mota(k.sl))}</div>
   ${du ? '' : '<p class="loi">Sale chưa nhận đủ quà hạng này từ kho theo phiếu. Vẫn ghi nhận được, tổng quan sẽ báo thiếu phiếu.</p>'}
-  <label>Ngày ${v ? 'gửi' : 'giao'}<input name="ngay" type="date" required max="${S.homNay}" value="${S.homNay}"></label>
+  <p class="gp">Ngày giờ ${v ? 'gửi' : 'giao'} tự lấy theo lúc bạn bấm Ghi nhận.</p>
   ${v ? '<label>Mã vận đơn<input name="vd" required maxlength="60"></label>' : '<label>Người nhận<input name="nguoi" maxlength="100"></label><label>Ảnh xác nhận<input name="anh" type="file" accept="image/*"></label>'}
   <label>Ghi chú<input name="gc" maxlength="300"></label>`, async f => {
     let anh = '';
-    try { if (f.anh?.files[0]) anh = await nenAnh(f.anh.files[0]); } catch { [...dlg.querySelectorAll('.loi')].pop().textContent = 'Không đọc được ảnh này, hãy chọn ảnh khác.'; return; }
-    lam('giao', { ma, ngay: f.ngay.value, vd: f.vd?.value.trim(), nguoi: f.nguoi?.value.trim(), gc: f.gc.value.trim(), anh }, 'Đã ghi nhận ' + k.ten);
-  });
+    const nut = dlg.querySelector('.end .xb:not(.ghost)');
+    nut.disabled = true;
+    try { if (f.anh?.files[0]) anh = await nenAnh(f.anh.files[0]); } catch { nut.disabled = false; baoLoi('Không đọc được ảnh này, hãy chọn ảnh khác.'); return; }
+    if (!dlg.open || !f.isConnected) return;
+    lam('giao', { ma, vd: f.vd?.value.trim(), nguoi: f.nguoi?.value.trim(), gc: f.gc.value.trim(), anh }, 'Đã ghi nhận ' + k.ten, (v ? 'Ghi gửi VTP ' : 'Ghi đã giao ') + k.ten);
+  }, 'Ghi nhận');
 }
 function formPhieu(loai) {
   const tra = loai === 'Trả kho';
   moForm(`<h3>${tra ? 'Sale trả quà về kho' : 'Kho giao quà cho sale'}</h3><label>Sale<select name="sale">${S.sales.map(s => `<option>${h(s)}</option>`).join('')}</select></label>
   ${tra ? '' : `<label>Lấy số lượng theo<select name="den"><option value="">Tự nhập số lượng</option><option value="het">Tất cả quà còn phải nhận</option>${[...new Set(S.kh.filter(k => !k.ngay && k.tuyen && !vtp(k)).map(k => k.tuyen))].sort().map(d => `<option value="${h(d)}">Đủ cho các tuyến đến ngày ${h(dm(d))}</option>`).join('')}</select></label>`}
-  ${oSl(Z())}<label>Ghi chú<input name="gc" maxlength="300"></label>`, f => lam('taoPhieu', { loai, sale: f.sale.value, sl: laySl(f), gc: f.gc.value.trim() }, 'Đã lập phiếu, chờ ' + (tra ? 'kho' : 'sale') + ' xác nhận'));
+  ${oSl(Z())}<label>Ghi chú<input name="gc" maxlength="300"></label>`, f => {
+    if (!sum(laySl(f))) return baoLoi('Phiếu chưa có số lượng.');
+    lam('taoPhieu', { loai, sale: f.sale.value, sl: laySl(f), gc: f.gc.value.trim() }, 'Đã lập phiếu, chờ ' + (tra ? 'kho' : 'sale') + ' xác nhận', `Lập phiếu ${tra ? 'trả kho của' : 'giao'} ${f.sale.value}`);
+  });
   const f = dlg.firstChild;
   f.onchange = e => {
     if (tra || !f.den.value || !['sale', 'den'].includes(e.target.name)) return;
@@ -205,7 +269,11 @@ function formPhieu(loai) {
 function formXacNhan(id) {
   const p = S.phieu.find(x => x.id === id);
   moForm(`<h3>Xác nhận phiếu ${h(id)}</h3><div class="gp">Phiếu ghi ${sum(p.sl)} set: ${h(mota(p.sl))}</div><p>Đếm lại quà và sửa nếu số thực nhận khác.</p>${oSl(p.sl)}<label>Ghi chú (bắt buộc khi lệch số)<input name="gc" maxlength="300"></label>`,
-    f => lam('xacNhan', { id, sl: laySl(f), gc: f.gc.value.trim() }, 'Đã xác nhận phiếu ' + id), 'Xác nhận');
+    f => {
+      const sl = laySl(f), gc = f.gc.value.trim();
+      if (!gc && sl.some((n, i) => n !== p.sl[i])) return baoLoi('Số thực nhận khác số trên phiếu, hãy ghi lý do.');
+      lam('xacNhan', { id, sl, gc }, 'Đã xác nhận phiếu ' + id, 'Xác nhận phiếu ' + id);
+    }, 'Xác nhận');
 }
 async function bam(e) {
   const b = e.target.closest('button');
@@ -217,9 +285,14 @@ async function bam(e) {
   else if (d.giao) formGiao(d.giao);
   else if (d.lap) formPhieu(d.lap);
   else if (d.xn) formXacNhan(d.xn);
-  else if (d.huy) { const k = S.kh.find(x => x.ma === d.huy); moForm(`<h3>Hủy ghi nhận giao?</h3><p>${h(k.ten)} sẽ trở lại trạng thái chưa giao.</p>`, () => lam('huyGiao', { ma: k.ma }, 'Đã hủy ghi nhận'), 'Hủy ghi nhận'); }
-  else if (d.hp) moForm(`<h3>Hủy phiếu ${h(d.hp)}?</h3><p>Phiếu vẫn được giữ lại trong lịch sử.</p>`, () => lam('huyPhieu', { id: d.hp }, 'Đã hủy phiếu'), 'Hủy phiếu');
-  else if (d.anh) { try { const r = await goi('xemAnh', { ma: d.anh }); moForm('<h3>Ảnh xác nhận</h3><img alt="Ảnh xác nhận giao quà">'); dlg.querySelector('img').src = r.anh; } catch (x) { toast(x.message); } }
+  else if (d.huy) { const k = S.kh.find(x => x.ma === d.huy); moForm(`<h3>Hủy ghi nhận giao?</h3><p>${h(k.ten)} sẽ trở lại trạng thái chưa giao.</p>`, () => lam('huyGiao', { ma: k.ma }, 'Đã hủy ghi nhận', 'Hủy ghi nhận ' + k.ten), 'Hủy ghi nhận'); }
+  else if (d.hp) moForm(`<h3>Hủy phiếu ${h(d.hp)}?</h3><p>Phiếu vẫn được giữ lại trong lịch sử.</p>`, () => lam('huyPhieu', { id: d.hp }, 'Đã hủy phiếu', 'Hủy phiếu ' + d.hp), 'Hủy phiếu');
+  else if ('xoaloi' in d) { loiLuu = []; veLoi(); }
+  else if (d.anh) {
+    moForm('<h3>Ảnh xác nhận</h3><div data-khung class="gp">Đang tải ảnh…</div>');
+    const o = dlg.querySelector('[data-khung]');
+    try { const im = new Image(); im.alt = 'Ảnh xác nhận giao quà'; im.src = (await goi('xemAnh', { ma: d.anh })).anh; o.replaceWith(im); } catch (x) { o.textContent = x.message; }
+  }
   else if ('them' in d) { hien += 50; veDs(); }
 }
 return { start, render, get ready() { return !!S; } };

@@ -27,7 +27,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stro
 #dsTabs{margin-top:20px}#dsTabs[hidden]{display:none}#dsTabs .ft{flex:1 1 0;text-decoration:none}@media(max-width:600px){#dsTabs{gap:6px}#dsTabs .ft{flex:1 1 auto;padding:0 4px;font-size:13px}}
 body.pqv main>.note{display:none}body.pqo .dnav,body.pqo .bnav{display:none}
 </style>
-<link rel="stylesheet" href="phat-qua.css?v=2">
+<link rel="stylesheet" href="phat-qua.css?v=3">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -265,7 +265,7 @@ footer{color:var(--mut);font-size:13px;padding:10px 0 30px}
 <footer class="w">RockyLens · Doanh số khách hàng Miền Bắc 2026 · <span id="fAsof"></span></footer>
 <div id="toast" role="status"></div>
 
-<script src="phat-qua.js?v=2"></script>
+<script src="phat-qua.js?v=3"></script>
 <script>
 {
 
@@ -273,7 +273,8 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=new Intl.NumberFormat('vi-VN');
 const full=v=>nf.format(Math.round(v));
-const sh=v=>{const a=Math.abs(v);return a>=1e9?(v/1e9).toLocaleString('vi-VN',{maximumFractionDigits:2})+' tỷ':a>=1e6?(v/1e6).toLocaleString('vi-VN',{maximumFractionDigits:1})+' tr':a>=1e3?Math.round(v/1e3)+' nghìn':String(Math.round(v))};
+const nf0=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0}),nf1=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}),nf2=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2});
+const sh=v=>{const a=Math.abs(v);return a>=1e9?nf2.format(v/1e9)+' tỷ':a>=1e6?nf1.format(v/1e6)+' tr':a>=1e3?Math.round(v/1e3)+' nghìn':String(Math.round(v))};
 const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const dm=s=>{const d=pd(s);return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
 const dmy=s=>dm(s)+'/'+s.slice(0,4);
@@ -400,7 +401,7 @@ async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}cat
 
 
 const avg3=k=>(k.m[LM-2]+k.m[LM-3]+k.m[LM-4])/3;
-const nq=v=>Math.round(v||0).toLocaleString('vi-VN'),sumQ=(ks,i)=>ks.reduce((a,k)=>a+(k.q[i]||0),0),qY=k=>k.q.slice(0,LM).reduce((a,b)=>a+b,0),qT=k=>k.q.reduce((a,b)=>a+b,0);
+const nq=v=>nf0.format(Math.round(v||0)),sumQ=(ks,i)=>ks.reduce((a,k)=>a+(k.q[i]||0),0),qY=k=>k.q.slice(0,LM).reduce((a,b)=>a+b,0),qT=k=>k.q.reduce((a,b)=>a+b,0);
 const sumM=(ks,i)=>ks.reduce((a,k)=>a+k.m[i],0);
 const ytd=k=>k.m.slice(0,LM).reduce((a,b)=>a+b,0);
 const pcT=(a,b)=>b?Math.round(a/b*100)+'%':'–';
@@ -697,10 +698,10 @@ function giftOnly(){
  PQO=true;document.body.classList.add('pqv','pqo');document.querySelector('footer').firstChild.data='RockyLens · Phát quà Tết 2027 Miền Bắc';
  document.querySelector('.crumb').lastChild.data='Quà Tết 2027';
  const a=$('ava');a.outerHTML='<button class="bt" id="pqOut" style="margin-left:auto">Đăng xuất</button>';
- $('pqOut').onclick=()=>{try{sessionStorage.removeItem('ds26-auth')}catch(e){}location.reload()};
+ $('pqOut').onclick=()=>{try{sessionStorage.removeItem('ds26-auth');sessionStorage.removeItem('pq27-'+PQ_AUTH.user)}catch(e){}location.reload()};
  renderAll();
 }
-const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64=s=>{if(Uint8Array.fromBase64)return Uint8Array.fromBase64(s);const t=atob(s),n=t.length,a=new Uint8Array(n);for(let i=0;i<n;i++)a[i]=t.charCodeAt(i);return a};
 async function unlock(u,p){
  const r=await fetch('enc/'+encodeURIComponent(u)+'.json');if(!r.ok)throw r.status===404?'noenc':0;const e=await r.json();
  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.s),iterations:150000,hash:'SHA-256'},await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);
@@ -710,13 +711,15 @@ async function unlock(u,p){
  const L=document.createElement('div');L.id='login';
  L.innerHTML='<form id="lf"><h2>Đăng nhập</h2><p>Doanh số khách hàng 2026 – Miền Bắc</p><label>Tài khoản<input id="lu" autocomplete="username" autocapitalize="none" required></label><label>Mật khẩu<input id="lp" type="password" autocomplete="current-password" required></label><button id="lb">Đăng nhập</button><small id="le"></small></form>';
  document.body.appendChild(L);
- const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';const keep=()=>{if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove()};PQ_AUTH={user:u,pass:p};
-  try{const o=await unlock(u,p);CUR_U=u;keep();boot(o);addOut()}catch(e){
+ const go=async(u,p,save)=>{$('lb').disabled=true;$('le').textContent='Đang mở dữ liệu…';const keep=()=>{if(save)try{sessionStorage.setItem('ds26-auth',JSON.stringify([u,p]))}catch(e){}L.remove()};PQ_AUTH={user:u,pass:p,nho:!save};
+  try{const o=await unlock(u,p);CUR_U=u;keep();boot(o);addOut();
+   /* Tải trước số liệu phát quà để mở mục này là có ngay. */
+   if(PQ_API)PQ.start({api:PQ_API,...PQ_AUTH,toast}).catch(()=>{})}catch(e){
    /* Tài khoản kho không có dữ liệu doanh số: chỉ mở mục Phát quà. */
    if(e==='noenc'&&PQ_API){const g={api:PQ_API,...PQ_AUTH,toast};try{await PQ.start(g);keep();giftOnly();return}catch(x){$('le').textContent=x.message;$('lb').disabled=false;return}}
    $('le').textContent='Sai tài khoản hoặc mật khẩu.';$('lb').disabled=false}};
  $('lf').onsubmit=e=>{e.preventDefault();go($('lu').value.trim().toLowerCase(),$('lp').value,true)};
- const addOut=()=>{const r=$('reset').parentNode,x=document.createElement('button');x.textContent='Đăng xuất';x.onclick=()=>{try{sessionStorage.removeItem('ds26-auth')}catch(e){}location.reload()};r.appendChild(x)};
+ const addOut=()=>{const r=$('reset').parentNode,x=document.createElement('button');x.textContent='Đăng xuất';x.onclick=()=>{try{sessionStorage.removeItem('ds26-auth');sessionStorage.removeItem('pq27-'+PQ_AUTH.user)}catch(e){}location.reload()};r.appendChild(x)};
  try{const s=JSON.parse(sessionStorage.getItem('ds26-auth'));if(s)go(s[0],s[1],false)}catch(e){}
 })();
 
